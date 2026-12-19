@@ -75,6 +75,17 @@ describe('exportGuideAsDOCX', () => {
     expect(xml).toContain('Click the button');
   });
 
+  it('sets Yu Gothic including the East Asian font slot', async () => {
+    const blob = await exportGuideAsDOCX(makeGuide({ title: '手順書' }), [makeStep({ description: 'ボタンを押す' })], new Map());
+    const files = await unzipDocx(blob);
+    const xml = strFromU8(files['word/document.xml']!);
+    const styles = strFromU8(files['word/styles.xml']!);
+    expect(xml).toContain('w:eastAsia="Yu Gothic"');
+    expect(xml).toContain('w:ascii="Yu Gothic"');
+    expect(styles).toContain('w:eastAsia="Yu Gothic"');
+    expect(xml).not.toContain('Helvetica');
+  });
+
   it('handles guides with no steps', async () => {
     const blob = await exportGuideAsDOCX(makeGuide(), [], new Map());
     const xml = await readDocumentXml(blob);

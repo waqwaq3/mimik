@@ -2,7 +2,6 @@ import { splitAtShortcut } from '@/core/capture/split-at-shortcut';
 import { i18n } from '@/core/env';
 import { fitLogo, loadBranding } from '@/core/export/branding';
 import { type ExportOptions, IMAGE_SCALE_FACTORS, loadExportOptions } from '@/core/export/options';
-import { POPPINS_FONT_FACES } from '@/core/export/poppins';
 import {
   blobToBase64,
   escapeHtml,
@@ -183,16 +182,15 @@ export async function exportGuideAsHTML(
   </header>`;
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${escapeHtml(guide.title)}</title>
   ${guide.description ? `<meta name="description" content="${escapeHtml(guide.description)}">` : ''}
   <style>
-    ${POPPINS_FONT_FACES}
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Poppins', sans-serif; max-width: 860px; margin: 0 auto; padding: 56px 28px; color: #1E1B4B; background: #fff; }
+    body { font-family: 'Yu Gothic', 'YuGothic', 'BIZ UDPGothic', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif; max-width: 860px; margin: 0 auto; padding: 56px 28px; color: #1E1B4B; background: #fff; }
     a { text-decoration: none; }
   </style>
 </head>
