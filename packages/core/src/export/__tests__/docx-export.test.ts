@@ -76,7 +76,11 @@ describe('exportGuideAsDOCX', () => {
   });
 
   it('sets Yu Gothic including the East Asian font slot', async () => {
-    const blob = await exportGuideAsDOCX(makeGuide({ title: '手順書' }), [makeStep({ description: 'ボタンを押す' })], new Map());
+    const blob = await exportGuideAsDOCX(
+      makeGuide({ title: '手順書' }),
+      [makeStep({ description: 'ボタンを押す' })],
+      new Map(),
+    );
     const files = await unzipDocx(blob);
     const xml = strFromU8(files['word/document.xml']!);
     const styles = strFromU8(files['word/styles.xml']!);

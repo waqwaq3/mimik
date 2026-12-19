@@ -95,24 +95,9 @@ export function LibraryView({ onOpen, searchQuery = '' }: LibraryViewProps) {
             }
           `}</style>
           <circle cx="45" cy="80" r="3" fill="#818CF8" />
-          <circle
-            cx="160"
-            cy="70"
-            r="2.5"
-            fill="#818CF8"
-          />
-          <circle
-            cx="50"
-            cy="140"
-            r="2"
-            fill="#A5B4FC"
-          />
-          <circle
-            cx="155"
-            cy="145"
-            r="2.5"
-            fill="#818CF8"
-          />
+          <circle cx="160" cy="70" r="2.5" fill="#818CF8" />
+          <circle cx="50" cy="140" r="2" fill="#A5B4FC" />
+          <circle cx="155" cy="145" r="2.5" fill="#818CF8" />
           <circle cx="100" cy="110" r="50" fill="#C7D2FE" />
           <rect x="58" y="110" width="84" height="40" rx="5" fill="#1E1B4B" />
           <path d="M58 110 L58 98 Q58 82 100 82 Q142 82 142 98 L142 110Z" fill="#3730A3" />

@@ -1,6 +1,5 @@
 const NAVY = '#1E1B4B';
-const DOT =
-  'h-[6px] w-[6px] rounded-full bg-red-500';
+const DOT = 'h-[6px] w-[6px] rounded-full bg-red-500';
 
 export function RecordingPicture({ card }: { card: boolean }) {
   return (
