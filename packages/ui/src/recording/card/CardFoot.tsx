@@ -14,12 +14,11 @@ interface CardFootProps {
   starting: boolean;
   busy: boolean;
   blocked?: string;
-  mic?: ReactNode;
   tools?: ReactNode;
   onCommand: (command: CardCommand) => void;
 }
 
-export function CardFoot({ state, hidden, starting, busy, blocked, mic, tools, onCommand }: CardFootProps) {
+export function CardFoot({ state, hidden, starting, busy, blocked, tools, onCommand }: CardFootProps) {
   const armed = state === CaptureState.ARMED;
   const recording = state === CaptureState.RECORDING;
   const paused = state === CaptureState.PAUSED;
@@ -51,7 +50,6 @@ export function CardFoot({ state, hidden, starting, busy, blocked, mic, tools, o
       ) : (
         <FinishButton id="primary" disabled={starting || busy} onClick={() => onCommand('stop')} />
       )}
-      {mic}
       {!armed && tools}
       <RecordingIconButton
         id="secondary"

@@ -1,10 +1,9 @@
 import type { CardShortcuts, CardView } from '@mimik/core/capture/card-view';
 import { useEffect, useState } from 'react';
 import { browser } from '#imports';
-import type { AiFailureUpdate } from '@/core/capture/ai/errors';
 import { connectToBackground } from '@/lib/port/connect-to-background';
 import { CARD_PORT_NAME } from '@/lib/port/constants';
-import type { PanelCardUpdate, PanelStateUpdate, PanelVoiceUpdate } from '@/lib/port/types';
+import type { PanelCardUpdate, PanelStateUpdate } from '@/lib/port/types';
 
 const IDLE: PanelCardUpdate = {
   type: 'CARD_UPDATE',
@@ -16,8 +15,6 @@ const IDLE: PanelCardUpdate = {
 
 export function useCardView(): CardView | null {
   const [update, setUpdate] = useState<PanelStateUpdate | null>(null);
-  const [voice, setVoice] = useState<PanelVoiceUpdate | null>(null);
-  const [aiFailure, setAiFailure] = useState<AiFailureUpdate | null>(null);
   const [card, setCard] = useState<PanelCardUpdate>(IDLE);
   const [shortcuts, setShortcuts] = useState<CardShortcuts>({ record: null, capture: null });
 
@@ -28,8 +25,6 @@ export function useCardView(): CardView | null {
           onConnect: () => undefined,
           onDisconnect: () => undefined,
           onStateUpdate: setUpdate,
-          onVoiceUpdate: setVoice,
-          onAiUpdate: setAiFailure,
           onCardUpdate: setCard,
         },
         CARD_PORT_NAME,
@@ -54,10 +49,5 @@ export function useCardView(): CardView | null {
     print: card.print,
     starting: false,
     shortcuts,
-    aiFailure,
-    narration:
-      voice?.phase === 'recording' || voice?.phase === 'error'
-        ? { level: 0, speaking: false, reason: voice.reason }
-        : null,
   };
 }

@@ -3,7 +3,6 @@ import type { Settings, SettingsKey } from '@mimik/core/guides/types';
 import { translate } from '@mimik/core/i18n/translate';
 import { appLocale } from '../main/app-locale';
 import { APP_MESSAGES as MESSAGES } from '../main/app-messages';
-import { mainFetch } from './lib/main-fetch';
 
 const locale = appLocale(window.localStorage.getItem('appLanguage')?.replace(/^"|"$/g, ''), navigator.language);
 window.mimik?.locale(locale);
@@ -11,7 +10,6 @@ document.documentElement.lang = locale;
 
 configureCore({
   client: 'desktop',
-  fetch: mainFetch,
   t: (key, substitutions) => {
     const text = translate(MESSAGES[locale], key, substitutions);
     return text === key ? translate(MESSAGES.en, key, substitutions) : text;

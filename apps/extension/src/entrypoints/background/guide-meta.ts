@@ -1,13 +1,11 @@
 import { i18n } from '#imports';
-import { finishGuide } from '@/core/capture/ai/finish-guide';
-import { getGuideDomain } from '@/core/guides/service';
-import { whenNarrationSettled } from './voice';
+import { getGuideDomain, updateGuideTitle } from '@/core/guides/service';
 
 async function domainTitle(guideId: string): Promise<string> {
   const domain = await getGuideDomain(guideId);
   return domain ? i18n.t('guide.onDomain', [domain]) : i18n.t('guide.newGuide');
 }
 
-export function generateGuideMetaOnStop(guideId: string) {
-  return finishGuide(guideId, { fallbackTitle: domainTitle, settleNarration: whenNarrationSettled });
+export async function generateGuideMetaOnStop(guideId: string): Promise<void> {
+  await updateGuideTitle(guideId, await domainTitle(guideId));
 }

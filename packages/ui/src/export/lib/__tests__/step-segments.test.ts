@@ -8,7 +8,6 @@ const chapter = (start: number, end: number): VideoChapter => ({
   kind: 'click',
   start,
   end,
-  spoken: false,
 });
 
 describe('stepSegments', () => {

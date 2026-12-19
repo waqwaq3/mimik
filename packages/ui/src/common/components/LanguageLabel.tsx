@@ -1,7 +1,7 @@
-import type { AI_LANGUAGES } from '@mimik/core/capture/ai/prompts';
 import { i18n } from '@mimik/core/env';
+import type { APP_LANGUAGES } from '@mimik/core/i18n/app-languages';
 
-export function LanguageLabel({ language }: { language: (typeof AI_LANGUAGES)[number] }) {
+export function LanguageLabel({ language }: { language: (typeof APP_LANGUAGES)[number] }) {
   return (
     <span className="inline-flex items-center gap-1.5">
       {language.label}

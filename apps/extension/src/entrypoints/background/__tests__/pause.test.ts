@@ -3,7 +3,6 @@ import { createActor } from 'xstate';
 import { CaptureState, captureMachine } from '@/core/capture/machine';
 
 let actor: ReturnType<typeof createActor<typeof captureMachine>>;
-let voicePhase = 'idle';
 let activeTab: { id?: number; url?: string } | undefined;
 
 const { calls, record } = vi.hoisted(() => {
@@ -28,22 +27,12 @@ vi.mock('../tab-manager', () => ({
   isInjectableTab: (tab: { url?: string }) => !!tab.url?.startsWith('https://'),
 }));
 
-vi.mock('../voice', () => ({
-  getVoiceUpdate: () => ({ type: 'VOICE_UPDATE', phase: voicePhase }),
-  isNarrationLive: () => Promise.resolve(voicePhase === 'recording'),
-  isNarrationSettling: () => voicePhase === 'transcribing',
-  reportNarrationLost: vi.fn(),
-  stopVoiceNarration: record('stopNarration'),
-  whenNarrationSettled: () => Promise.resolve(),
-}));
-
 vi.mock('@/lib/browser-api/get-active-tab', () => ({ getActiveTab: () => Promise.resolve(activeTab) }));
 
 import { pauseCapture, resumeCapture, resumeFromPause } from '../pause';
 
 beforeEach(() => {
   calls.length = 0;
-  voicePhase = 'idle';
   activeTab = { id: 7, url: 'https://app.test' };
   actor = createActor(captureMachine);
   actor.start();
@@ -86,20 +75,6 @@ describe('pauseCapture', () => {
     await expect(pauseCapture('blur')).resolves.toBe(false);
     expect(actor.getSnapshot().context.pauseReason).toBe('manual');
     expect(calls).toEqual([]);
-  });
-
-  it('stops narration when it was live', async () => {
-    voicePhase = 'recording';
-
-    await pauseCapture('blur');
-
-    expect(calls).toContain('stopNarration');
-  });
-
-  it('leaves narration alone when it was not running', async () => {
-    await pauseCapture('manual');
-
-    expect(calls).not.toContain('stopNarration');
   });
 
   it('flushes before returning', async () => {
@@ -151,44 +126,6 @@ describe('resumeCapture', () => {
     await resumeCapture();
 
     expect(calls).toEqual(['attachCapture']);
-  });
-
-  it('restarts narration only when the pause stopped it', async () => {
-    voicePhase = 'recording';
-    await pauseCapture('manual');
-    const onResume = vi.fn().mockResolvedValue(true);
-
-    await resumeCapture(onResume);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    expect(onResume).toHaveBeenCalledOnce();
-  });
-
-  it('does not restart narration the user never had on', async () => {
-    await pauseCapture('manual');
-    const onResume = vi.fn().mockResolvedValue(true);
-
-    await resumeCapture(onResume);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    expect(onResume).not.toHaveBeenCalled();
-  });
-
-  it('does not restart narration twice across two pause cycles', async () => {
-    voicePhase = 'recording';
-    await pauseCapture('manual');
-    const first = vi.fn().mockResolvedValue(true);
-    await resumeCapture(first);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(first).toHaveBeenCalledOnce();
-
-    voicePhase = 'idle';
-    await pauseCapture('manual');
-    const second = vi.fn().mockResolvedValue(true);
-    await resumeCapture(second);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    expect(second).not.toHaveBeenCalled();
   });
 });
 

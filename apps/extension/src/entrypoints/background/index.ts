@@ -4,20 +4,18 @@ import { isLive } from '@mimik/core/capture/is-live';
 import { logger } from '@mimik/core/logger';
 import { browser, defineBackground } from '#imports';
 import { isRecordableUrl } from '@/capture/recordable-tabs';
-import { generateDescriptionOnDemand } from '@/core/capture/ai/guide-description';
-import { mergeRecording } from '@/core/capture/ai/merge-recording';
-import { rewriteSelection } from '@/core/capture/ai/rewrite';
-import { validateApiKey } from '@/core/capture/ai/validate';
 import { CaptureState } from '@/core/capture/machine';
 import { stepRequiresManual } from '@/core/guideme/manual';
 import { advanceSession, cancelSession, completeSession, getSession, startSession } from '@/core/guideme/session';
 import { actionSteps } from '@/core/guides/blocks';
 import {
   createGuide,
+  createSnapshot,
   deleteStep,
   getScreenshotsForSteps,
   getStepsForGuide,
   markReplayUnconfirmed,
+  mergeGuideInto,
   permanentlyDeleteGuide,
   softDeleteGuide,
 } from '@/core/guides/service';
@@ -39,7 +37,6 @@ import { CARD_PORT_NAME, PORT_NAME } from '@/lib/port/constants';
 import { postTo } from '@/lib/port/post-to';
 import { setupPortListener } from '@/lib/port/setup-port-listener';
 import { TabMessage } from '@/lib/tab-messages';
-import { recordUpdate } from '@/lib/update-notice/record-update';
 import { getActor, getStateUpdate, initActor, initActorFallback, waitUntilReady } from './actor';
 import { showStepBadge } from './badge';
 import { cardFeed } from './card-feed';
@@ -58,30 +55,11 @@ import {
   isInjectableTab,
   showNotificationOnTab,
 } from './tab-manager';
-import {
-  abortVoiceNarration,
-  canStartNarrationNow,
-  getVoiceUpdate,
-  registerVoiceListeners,
-  startVoiceNarration,
-  stopVoiceNarration,
-  turnOffNarration,
-  whenNarrationSettled,
-} from './voice';
 
 async function resolveManual(step: Step): Promise<boolean> {
   if (!step.screenshotId) return stepRequiresManual(step, null);
   const screenshots = await getScreenshotsForSteps([step.screenshotId]);
   return stepRequiresManual(step, screenshots.get(step.id));
-}
-
-async function startNarrationIfPossible(): Promise<boolean> {
-  await waitUntilReady();
-  const actor = getActor();
-  if (!canStartNarrationNow(String(actor.getSnapshot().value), getVoiceUpdate().phase)) return false;
-  const activeTab = await getActiveTab();
-  await startVoiceNarration(activeTab?.id);
-  return getVoiceUpdate().phase === 'recording';
 }
 
 async function startRecording(data: { url: string; insertTargetGuideId?: string; insertAtIndex?: number }) {
@@ -100,8 +78,6 @@ async function startRecording(data: { url: string; insertTargetGuideId?: string;
   const activeTab = await getActiveTab();
   if (activeTab?.id) await showNotificationOnTab(activeTab.id);
 
-  await startVoiceNarration(activeTab?.id);
-
   await broadcastAttachCapture(guideId);
   return { guideId };
 }
@@ -115,16 +91,14 @@ async function stopRecording() {
   await broadcastClearBlur();
   actor.send({ type: 'STOP_RECORDING' });
 
-  const narrationStopped = guideId ? stopVoiceNarration(guideId) : Promise.resolve();
-
   if (guideId && insertTargetGuideId !== null && insertAtIndex !== null) {
-    await narrationStopped;
-    await mergeRecording(guideId, { insertTargetGuideId, insertAtIndex }, whenNarrationSettled);
+    await createSnapshot(insertTargetGuideId);
+    await mergeGuideInto(guideId, insertTargetGuideId, insertAtIndex);
     return { success: true, guideId: insertTargetGuideId, inserted: true };
   }
 
   if (guideId) {
-    narrationStopped.then(() => generateGuideMetaOnStop(guideId)).catch(() => {});
+    generateGuideMetaOnStop(guideId).catch(() => {});
   }
 
   return { success: true, guideId: guideId ?? undefined, inserted: false };
@@ -134,7 +108,6 @@ export default defineBackground(() => {
   logger.info('Background service worker started');
 
   browser.runtime.onInstalled.addListener(async (details) => {
-    await recordUpdate(details.reason);
     await recordInstall(details.reason);
     if (details.reason !== 'install') return;
     if (import.meta.env.BROWSER === 'firefox') {
@@ -191,14 +164,12 @@ export default defineBackground(() => {
   initActor().catch(initActorFallback);
   cancelSession();
   registerNavigationListeners();
-  registerVoiceListeners(startNarrationIfPossible);
 
   setupPortListener((port) => {
     logger.debug('Panel connected via port');
     waitUntilReady().then(() => {
       try {
         port.postMessage(getStateUpdate());
-        port.postMessage(getVoiceUpdate());
       } catch {}
       const { state, currentGuideId } = getStateUpdate();
       if (port.name !== CARD_PORT_NAME || !isLive(state) || !currentGuideId) return;
@@ -228,7 +199,7 @@ export default defineBackground(() => {
     });
   });
 
-  const resume = () => resumeFromPause(startNarrationIfPossible);
+  const resume = () => resumeFromPause();
 
   registerShortcuts({
     record: async () => {
@@ -280,19 +251,10 @@ export default defineBackground(() => {
     await broadcastDetachCapture();
     await broadcastClearBlur();
     actor.send({ type: 'STOP_RECORDING' });
-    await abortVoiceNarration();
     if (!guideId) return { discarded: false };
     if (insertTargetGuideId !== null) await permanentlyDeleteGuide(guideId);
     else await softDeleteGuide(guideId);
     return { discarded: true };
-  });
-
-  onMessage('startNarration', async () => ({ started: await startNarrationIfPossible() }));
-
-  onMessage('stopNarration', async () => {
-    await waitUntilReady();
-    await turnOffNarration(getActor().getSnapshot().context.currentGuideId);
-    return { stopped: true };
   });
 
   onMessage('enterBlurMode', async () => {
@@ -325,19 +287,6 @@ export default defineBackground(() => {
     await waitUntilReady();
     return { resumed: await resume() };
   });
-
-  onMessage('generateGuideDescription', ({ data }) => generateDescriptionOnDemand(data.guideId));
-
-  onMessage('validateApiKey', ({ data }) =>
-    validateApiKey(data.provider, data.apiKey, data.baseUrl, data.model, data.headers),
-  );
-
-  onMessage('listVoices', async ({ data }) => {
-    const { fetchVoices } = await import('@/core/export/voiceover/client');
-    return { voices: await fetchVoices(data.provider, data.apiKey).catch(() => []) };
-  });
-
-  onMessage('rewriteSelection', ({ data }) => rewriteSelection(data.text, data.instruction));
 
   onMessage('captureStep', async ({ data, sender }) => {
     await waitUntilReady();

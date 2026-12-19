@@ -1,17 +1,10 @@
-import { client, i18n } from '@mimik/core/env';
-import { ArrowRight } from 'lucide-react';
+import { i18n } from '@mimik/core/env';
 import type { ReactNode } from 'react';
 import { MascotIcon } from '../../common/components/MascotIcon';
-import { PlatformIcon } from '../../common/components/PlatformIcon';
-import { Button } from '../../components/ui/button';
-import { tabs } from '../../env';
 import { StepNav } from './StepNav';
 
-const REPO_URL = 'https://github.com/westpoint-io/mimik';
-const DOWNLOAD_URL = 'https://mimik.westpoint.io/#install';
 const SLOT = '[[slot]]';
 const PARAGRAPH = 'text-[13.5px] leading-relaxed text-foreground/80';
-const LINK = 'font-semibold text-foreground underline underline-offset-[3px]';
 const ASKS = [
   ['✍️', 'onboarding.letterAskWrite'],
   ['🎥', 'onboarding.letterAskVideo'],
@@ -37,11 +30,7 @@ export function LetterStep({
       </>
     );
   };
-  const link = (url: string, key: string) => (
-    <button type="button" className={LINK} onClick={() => void tabs.create(url)}>
-      {i18n.t(key)}
-    </button>
-  );
+  const link = (key: string) => <b className="text-foreground">{i18n.t(key)}</b>;
 
   return (
     <>
@@ -58,29 +47,7 @@ export function LetterStep({
             <b className="text-foreground">{i18n.t('onboarding.letterThankYou')}</b>,
           )}
         </p>
-        <p className={PARAGRAPH}>{withSlot('onboarding.letterWorld', link(REPO_URL, 'onboarding.letterSayHi'))}</p>
-        {client() === 'extension' && (
-          <div className="flex flex-col gap-3 rounded-[14px] bg-gradient-to-br from-secondary to-lavender/50 p-4">
-            <div>
-              <p className="text-[15px] font-bold text-foreground">{i18n.t('onboarding.letterNewsTitle')}</p>
-              <p className="text-[12.5px] text-foreground/80">{i18n.t('onboarding.letterNewsBody')}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-[18px] gap-y-2 text-[12.5px] font-medium text-foreground">
-              <span className="flex items-center gap-[7px]">
-                <PlatformIcon platform="windows" />
-                Windows
-              </span>
-              <span className="flex items-center gap-[7px]">
-                <PlatformIcon platform="linux" />
-                Linux
-              </span>
-            </div>
-            <Button onClick={() => void tabs.create(DOWNLOAD_URL)} className="w-full rounded-[10px]">
-              {i18n.t('onboarding.letterNewsAction')}
-              <ArrowRight size={15} />
-            </Button>
-          </div>
-        )}
+        <p className={PARAGRAPH}>{withSlot('onboarding.letterWorld', link('onboarding.letterSayHi'))}</p>
         <h2 className="mt-1.5 text-[15px] font-bold text-foreground">{i18n.t('onboarding.letterPromiseTitle')}</h2>
         <p className={`${PARAGRAPH} border-l-[3px] border-primary py-1 pl-3`}>{i18n.t('onboarding.letterPromise')}</p>
         <h2 className="mt-1.5 text-[15px] font-bold text-foreground">{i18n.t('onboarding.letterAskTitle')}</h2>
@@ -96,12 +63,7 @@ export function LetterStep({
             </li>
           ))}
         </ul>
-        <p className={PARAGRAPH}>
-          {withSlot(
-            'onboarding.letterSponsor',
-            link('https://github.com/sponsors/westpoint-io', 'onboarding.letterSponsorLink'),
-          )}
-        </p>
+        <p className={PARAGRAPH}>{withSlot('onboarding.letterSponsor', link('onboarding.letterSponsorLink'))}</p>
         <p className="text-[13px] text-foreground/80">
           {i18n.t('onboarding.letterSignoff')}
           <span className="mt-1.5 flex items-center gap-2 font-semibold text-foreground">

@@ -1,16 +1,7 @@
 import { addStepToGuide, createStep, getStepsForGuide } from '@/core/guides/service';
 import type { ElementMeta, Step } from '@/core/guides/types';
-import { queueDescription } from './ai/description-queue';
-import { readAiCredentials } from './ai/read-ai-credentials';
-import { readAiUse } from './ai/read-ai-use';
 import type { StepAction } from './step-action';
 import { buildFallbackDescription } from './step-description';
-
-export type Describe = () => Promise<void>;
-
-export interface StepNarration {
-  take(guideId: string, stepId: string, timestamp: number, describe: Describe | null): void;
-}
 
 export interface StepWrite {
   stepId: string;
@@ -20,9 +11,6 @@ export interface StepWrite {
   screenshotId?: string;
   place: Pick<Step, 'url'> & Partial<Pick<Step, 'app' | 'window'>>;
   inputValue?: string;
-  describable: boolean;
-  describe: Describe;
-  narration: StepNarration | null;
 }
 
 export interface WrittenStep {
@@ -40,11 +28,6 @@ function inOrder(write: () => Promise<void>): Promise<void> {
 }
 
 export async function writeStep(step: StepWrite): Promise<WrittenStep> {
-  const [credentials, use] = await Promise.all([readAiCredentials(), readAiUse()]);
-  const hasKey = credentials !== null && use.steps;
-  const narrating = step.narration !== null;
-  const willDescribe = step.describable && hasKey;
-  const pending = narrating || willDescribe;
   const description = buildFallbackDescription(step.action, step.elementMeta, step.inputValue);
   const timestamp = Date.now();
 
@@ -60,14 +43,11 @@ export async function writeStep(step: StepWrite): Promise<WrittenStep> {
       screenshotId: step.screenshotId,
       elementMeta: step.elementMeta,
       descriptionSource: 'heuristic',
-      aiPending: pending,
+      aiPending: false,
       ...(step.inputValue === undefined ? {} : { inputValue: step.inputValue }),
     });
     await addStepToGuide(step.guideId, step.stepId);
   });
 
-  if (step.narration) step.narration.take(step.guideId, step.stepId, timestamp, willDescribe ? step.describe : null);
-  else if (willDescribe) queueDescription(step.guideId, step.describe);
-
-  return { stepId: step.stepId, description, pending };
+  return { stepId: step.stepId, description, pending: false };
 }

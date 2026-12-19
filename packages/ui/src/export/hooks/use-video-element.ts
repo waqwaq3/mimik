@@ -4,14 +4,14 @@ const RATES = [1, 1.25, 1.5, 2];
 
 type VideoEvent = SyntheticEvent<HTMLVideoElement>;
 
-export function useVideoElement(narrated: boolean) {
+export function useVideoElement() {
   const root = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [rate, setRate] = useState(1);
   const [paused, setPaused] = useState(true);
-  const [muted, setMuted] = useState(!narrated);
+  const [muted, setMuted] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
 
   useEffect(() => {

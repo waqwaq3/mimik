@@ -59,7 +59,7 @@ export default defineConfig({
         "scripting",
         "unlimitedStorage",
         "webNavigation",
-        ...(isFirefox ? [] : ["sidePanel", "offscreen"]),
+        ...(isFirefox ? [] : ["sidePanel"]),
       ],
       ...(isFirefox
         ? { optional_host_permissions: ["<all_urls>"] }

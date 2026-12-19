@@ -1,28 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import type { AiFailureUpdate } from '@mimik/core/capture/ai/errors';
 import type { CaptureInsert } from '@mimik/core/capture/capture-insert';
 import { captureStateUpdate } from '@mimik/core/capture/capture-state-update';
-import type { CardNarration, CardStep } from '@mimik/core/capture/card-view';
+import type { CardStep } from '@mimik/core/capture/card-view';
 import { isLive } from '@mimik/core/capture/is-live';
 import { CaptureState, captureMachine } from '@mimik/core/capture/machine';
 import { shortcutLabel } from '@mimik/core/capture/shortcut-label';
-import { NARRATION_SETTLE_MS } from '@mimik/core/capture/voice/narration-settle-ms';
-import {
-  app,
-  BrowserWindow,
-  dialog,
-  ipcMain,
-  Menu,
-  type MenuItemConstructorOptions,
-  nativeImage,
-  protocol,
-  screen,
-  shell,
-  Tray,
-} from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, protocol, screen, Tray } from 'electron';
 import { createActor } from 'xstate';
-import { registerAiFetch } from './ai-fetch';
 import { APP_ICON_SCHEME, registerAppIconProtocol } from './app-icon';
 import { ask } from './ask';
 import { followAccessibility } from './capture/follow-accessibility';
@@ -33,23 +18,14 @@ import { grabDisplay } from './capture/screenshot';
 import { registerScreenshotProtocol, SCREENSHOT_SCHEME, sweepScreenshots } from './capture/screenshot-store';
 import { type CaptureMode, type CaptureSettings, loadSettings, saveSettings } from './capture/settings';
 import { mainI18n } from './i18n';
-import type { DesktopStateUpdate, UpdateStatus } from './ipc';
+import type { DesktopStateUpdate } from './ipc';
 import { CaptureOverlay, type OverlayCommand } from './overlay';
-import {
-  askMicrophone,
-  captureWasHeld,
-  holdCapture,
-  microphoneAccess,
-  type PermissionKind,
-  readPermissions,
-  requestPermission,
-} from './permissions';
+import { captureWasHeld, holdCapture, type PermissionKind, readPermissions, requestPermission } from './permissions';
 import { bindShortcuts, type ShortcutName, shortcutMap, unbindShortcuts } from './shortcuts';
-import { createUpdater } from './updater';
 
 InputHook.preferX11();
 
-const FINISH_TIMEOUT_MS = NARRATION_SETTLE_MS + 15_000;
+const FINISH_TIMEOUT_MS = 15_000;
 const ACCESSIBILITY_MARKER = 'accessibility-on';
 
 let mainWindow: BrowserWindow | null = null;
@@ -92,18 +68,15 @@ function warmScreenCapture(): void {
   void grabDisplay(screen.getCursorScreenPoint()).catch(() => undefined);
 }
 
-const EXTENSION_URL = 'https://chromewebstore.google.com/detail/mimik/jmfohdaflahliammccpiadmkcibohgha';
-
 async function explainWayland(): Promise<void> {
-  const { response } = await dialog.showMessageBox({
+  await dialog.showMessageBox({
     type: 'info',
     message: mainI18n.t('desktop.cannotRecord'),
     detail: mainI18n.t('desktop.needsX11'),
-    buttons: [mainI18n.t('desktop.getExtension'), mainI18n.t('common.close')],
-    defaultId: 1,
-    cancelId: 1,
+    buttons: [mainI18n.t('common.close')],
+    defaultId: 0,
+    cancelId: 0,
   });
-  if (response === 0) await shell.openExternal(EXTENSION_URL);
 }
 
 function whenPermitted(start: () => void): void {
@@ -223,73 +196,6 @@ function closeSplash(then: () => void): void {
   setTimeout(close, Math.max(0, SPLASH_MIN_MS - (Date.now() - splashShownAt)));
 }
 
-const RELEASE_NOTES_URL = 'https://github.com/westpoint-io/mimik/releases/tag/desktop-v';
-let updater: ReturnType<typeof createUpdater> | null = null;
-let updateWindow: BrowserWindow | null = null;
-let updatePromptDue = false;
-let lastUpdatePhase: UpdateStatus['phase'] = 'idle';
-
-function onUpdateStatus(status: UpdateStatus): void {
-  for (const win of BrowserWindow.getAllWindows()) win.webContents.send('mimik:updates:status', status);
-  refreshTrayMenu();
-  if (status.phase === 'ready' && lastUpdatePhase !== 'ready') updatePromptDue = true;
-  lastUpdatePhase = status.phase;
-  promptUpdate();
-}
-
-function promptUpdate(): void {
-  if (!updatePromptDue || isLive(capture.getSnapshot().value)) return;
-  updatePromptDue = false;
-  if (updateWindow) {
-    updateWindow.show();
-    return;
-  }
-  updateWindow = new BrowserWindow({
-    width: 420,
-    height: 176,
-    frame: false,
-    transparent: true,
-    resizable: false,
-    minimizable: false,
-    maximizable: false,
-    fullscreenable: false,
-    alwaysOnTop: true,
-    show: false,
-    center: true,
-    title: mainI18n.t('desktop.updateReady'),
-    icon: resource(process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
-    webPreferences: {
-      preload: join(__dirname, '../preload/index.cjs'),
-      sandbox: false,
-      contextIsolation: true,
-      nodeIntegration: false,
-    },
-  });
-  updateWindow.once('ready-to-show', () => updateWindow?.show());
-  updateWindow.on('closed', () => {
-    updateWindow = null;
-  });
-  if (process.env.ELECTRON_RENDERER_URL) updateWindow.loadURL(`${process.env.ELECTRON_RENDERER_URL}/update.html`);
-  else updateWindow.loadFile(join(__dirname, '../renderer/update.html'));
-}
-
-function updateMenuItem(): MenuItemConstructorOptions {
-  const status = updater?.status();
-  if (status?.phase === 'checking') return { label: mainI18n.t('desktop.trayChecking'), enabled: false };
-  if (status?.phase === 'downloading') {
-    return { label: mainI18n.t('desktop.trayDownloading', [String(status.percent)]), enabled: false };
-  }
-  if (status?.phase === 'ready')
-    return { label: mainI18n.t('desktop.restartToUpdate'), click: () => updater?.install() };
-  return {
-    label: mainI18n.t('desktop.checkUpdates'),
-    click: () => {
-      updater?.check(true);
-      openInWindow('settings');
-    },
-  };
-}
-
 function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1100,
@@ -324,10 +230,7 @@ function createWindow(): void {
     mainWindow = null;
   });
 
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
-    return { action: 'deny' };
-  });
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 
   if (process.env.ELECTRON_RENDERER_URL) {
     mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL);
@@ -352,7 +255,6 @@ function refreshTrayMenu(): void {
       { label: mainI18n.t('library.allGuides'), click: () => openInWindow('library') },
       { label: mainI18n.t('settings.title'), click: () => openInWindow('settings') },
       { type: 'separator' },
-      updateMenuItem(),
       { label: mainI18n.t('desktop.version', [app.getVersion()]), enabled: false },
       { type: 'separator' },
       { label: mainI18n.t('desktop.trayQuit'), click: () => quit() },
@@ -455,10 +357,6 @@ async function onOverlayCommand(command: OverlayCommand): Promise<void> {
     overlay?.refresh();
     return;
   }
-  if (command === 'narration:start' || command === 'narration:stop') {
-    if (command === 'narration:stop' || (await askMicrophone())) broadcastState(command, recordingGuideId());
-    return;
-  }
   if (command === 'deleteStep') {
     const removed = steps.pop();
     const guideId = recordingGuideId();
@@ -482,7 +380,6 @@ async function onOverlayCommand(command: OverlayCommand): Promise<void> {
     }
   } else if (command === 'start') {
     steps = [];
-    overlay?.setAiFailure(null);
     const { currentGuideId: guideId, insertTargetGuideId } = capture.getSnapshot().context;
     try {
       await ask(mainWindow?.webContents ?? null, 'mimik:capture:createGuide', {
@@ -543,7 +440,6 @@ if (!app.requestSingleInstanceLock()) {
     if (!app.getLoginItemSettings().wasOpenedAsHidden) openSplash();
     registerScreenshotProtocol();
     registerAppIconProtocol();
-    registerAiFetch();
     ipcMain.handle('mimik:openAtLogin:get', () => opensAtLogin());
     ipcMain.handle('mimik:openAtLogin:set', (_event, enabled: boolean) => {
       setOpenAtLogin(Boolean(enabled));
@@ -559,15 +455,6 @@ if (!app.requestSingleInstanceLock()) {
       } catch {
         return null;
       }
-    });
-    updater = createUpdater(onUpdateStatus);
-    capture.subscribe(() => promptUpdate());
-    ipcMain.handle('mimik:updates:check', () => updater?.check(true));
-    ipcMain.handle('mimik:updates:status', () => updater?.status());
-    ipcMain.handle('mimik:updates:install', () => updater?.install());
-    ipcMain.handle('mimik:updates:notes', () => {
-      const version = updater?.status().version;
-      if (version) void shell.openExternal(`${RELEASE_NOTES_URL}${version}`);
     });
     ipcMain.handle('mimik:screenshots:sweep', (_event, keep: string[]) => sweepScreenshots(keep));
     ipcMain.on('mimik:app:relocalise', () => {
@@ -624,7 +511,7 @@ if (!app.requestSingleInstanceLock()) {
           };
           steps.push(step);
           capture.send({ type: 'USER_ACTION' });
-          describing = step.pending;
+          describing = false;
           overlay?.showStep(step);
           if (step.pending) overlay?.setProgress(95, 3500);
         }
@@ -648,32 +535,6 @@ if (!app.requestSingleInstanceLock()) {
       applyShortcuts();
       return captureSettings;
     });
-    ipcMain.on('mimik:capture:narration', (_event, narration: CardNarration | null) =>
-      overlay?.setNarration(narration),
-    );
-    ipcMain.on(
-      'mimik:capture:described',
-      (
-        _event,
-        stepId: string,
-        description: string | null,
-        failure: AiFailureUpdate | null,
-        source: 'ai' | 'narration' = 'ai',
-      ) => {
-        if (failure) overlay?.setAiFailure(failure);
-        const step = steps.find((candidate) => candidate.id === stepId);
-        if (!step) return;
-        if (description) {
-          step.title = description;
-          step.source = source;
-        }
-        step.pending = false;
-        if (step === steps.at(-1)) {
-          overlay?.setProgress(100, 200);
-          overlay?.showStep(step);
-        }
-      },
-    );
     ipcMain.handle('mimik:capture:region', () => overlay?.region);
     ipcMain.handle('mimik:capture:getState', () => stateUpdate(null, recordingGuideId()));
     ipcMain.handle('mimik:capture:edit', (_event, target?: CaptureInsert) => {
@@ -695,11 +556,6 @@ if (!app.requestSingleInstanceLock()) {
       return { ...readPermissions(), pending: pendingStart !== null };
     });
     ipcMain.handle('mimik:permissions:request', (_event, kind: PermissionKind) => requestPermission(kind));
-    ipcMain.handle('mimik:microphone:get', () => microphoneAccess());
-    ipcMain.handle('mimik:microphone:request', async () => {
-      await askMicrophone();
-      return microphoneAccess();
-    });
     ipcMain.on('mimik:permissions:continue', () => {
       const start = pendingStart;
       pendingStart = null;
@@ -719,7 +575,6 @@ if (!app.requestSingleInstanceLock()) {
     applyShortcuts();
     createWindow();
     createTray();
-    updater?.start();
     void loadNative().then((native) => {
       if (!native) return;
       const marker = join(app.getPath('userData'), ACCESSIBILITY_MARKER);

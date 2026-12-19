@@ -7,7 +7,6 @@ import { logger } from '@mimik/core/logger';
 import { imageDimensions, renderScreenshot } from '@mimik/core/screenshot/render';
 import { Check, Copy, CopyPlus, Loader2, Trash2, TriangleAlert, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { useAskAi } from '../../ai/hooks/use-ask-ai';
 import { ConfirmDialog } from '../../common/components/ConfirmDialog';
 import { Toast } from '../../common/components/Toast';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/ui/tooltip';
@@ -30,7 +29,6 @@ interface StepCardProps {
   frameRatio?: number;
   readOnly?: boolean;
   onChanged?: () => void;
-  hasApiKey?: boolean;
   isNew?: boolean;
 }
 
@@ -47,7 +45,6 @@ export function StepCard({
   frameRatio,
   readOnly,
   onChanged,
-  hasApiKey,
   isNew,
 }: StepCardProps) {
   const [description, setDescription] = useState(step.description);
@@ -64,15 +61,6 @@ export function StepCard({
   const handleDescriptionBlur = () => {
     if (description !== step.description) onDescriptionChange?.(step.id, description);
   };
-
-  const askAi = useAskAi(
-    description,
-    (next) => {
-      setDescription(next);
-      onDescriptionChange?.(step.id, next);
-    },
-    !readOnly && !step.aiPending && Boolean(hasApiKey),
-  );
 
   const spoken = step.narratedDescription?.trim();
   const canRestoreSpoken = !readOnly && !step.aiPending && Boolean(spoken) && spoken !== description.trim();
@@ -161,7 +149,6 @@ export function StepCard({
               value={description}
               rows={1}
               onChange={(e) => setDescription(e.target.value)}
-              onSelect={askAi.onSelect}
               onBlur={handleDescriptionBlur}
             />
           )}
@@ -192,7 +179,6 @@ export function StepCard({
                 <TooltipContent>{i18n.t('editor.restoreSpoken')}</TooltipContent>
               </Tooltip>
             )}
-            {askAi.trigger}
             {screenshot && (
               <Tooltip>
                 <TooltipTrigger asChild>
