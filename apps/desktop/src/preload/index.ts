@@ -46,11 +46,9 @@ const api = {
       }
     });
   },
-  relocalise: (): void => ipcRenderer.send('mimik:app:relocalise'),
   onOpen: (handler: (target: 'library' | 'capture' | 'settings') => void): void => {
     ipcRenderer.on('mimik:app:open', (_event, target) => handler(target));
   },
-  locale: (code: string): void => ipcRenderer.send('mimik:app:locale', code),
   screenshots: {
     sweep: (keep: string[]): Promise<number> => ipcRenderer.invoke('mimik:screenshots:sweep', keep),
   },
