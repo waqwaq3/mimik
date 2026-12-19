@@ -9,9 +9,9 @@ import {
 } from '../lib/mascot-shapes';
 
 const FLASH = {
-  loop: 'animate-[cam-flash_3s_ease_infinite]',
+  loop: '',
   off: 'opacity-0',
-  shutter: 'opacity-0 animate-[shutter_0.4s_ease-out]',
+  shutter: 'opacity-0',
 } as const;
 
 interface CameraMascotProps {

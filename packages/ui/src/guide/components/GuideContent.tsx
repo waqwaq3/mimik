@@ -265,17 +265,17 @@ export function GuideContent({
   if (loading)
     return (
       <div className="mx-auto max-w-[720px]">
-        <div className="h-10 w-2/3 rounded-lg bg-border/50 animate-pulse" />
-        <div className="h-4 w-48 rounded bg-border/30 animate-pulse mt-3 mb-8" />
+        <div className="h-10 w-2/3 rounded-lg bg-border/50" />
+        <div className="h-4 w-48 rounded bg-border/30 mt-3 mb-8" />
         <div className="space-y-6">
           {[0, 1, 2].map((i) => (
             <div key={i} className="rounded-xl border border-border/50 p-4">
               <div
-                className="aspect-video rounded-lg bg-skeleton animate-pulse mb-3"
+                className="aspect-video rounded-lg bg-skeleton mb-3"
                 style={{ animationDelay: `${i * 150}ms` }}
               />
               <div
-                className="h-4 w-3/4 rounded bg-border/40 animate-pulse"
+                className="h-4 w-3/4 rounded bg-border/40"
                 style={{ animationDelay: `${i * 150 + 50}ms` }}
               />
             </div>
@@ -329,7 +329,7 @@ export function GuideContent({
 
               <div className={untitledPending ? 'min-h-[88px]' : ''}>
                 {untitledPending ? (
-                  <div className="text-[32px] font-extrabold leading-tight animate-gradient-text bg-[length:300%_100%] bg-clip-text text-transparent bg-gradient-to-r from-muted-foreground via-violet to-muted-foreground max-w-[480px]">
+                  <div className="text-[32px] font-extrabold leading-tight bg-[length:300%_100%] bg-clip-text text-transparent bg-gradient-to-r from-muted-foreground via-violet to-muted-foreground max-w-[480px]">
                     {i18n.t('guide.writingTitle')}
                   </div>
                 ) : animatingTitle ? (
@@ -350,7 +350,7 @@ export function GuideContent({
                         speed={70}
                         cursor={false}
                       />
-                      <span className="inline-block w-[3px] h-[30px] bg-violet ml-0.5 align-text-bottom animate-blink" />
+                      <span className="inline-block w-[3px] h-[30px] bg-violet ml-0.5 align-text-bottom" />
                     </div>
                   </div>
                 ) : editing && !preview ? (
@@ -391,7 +391,7 @@ export function GuideContent({
               {!preview && (
                 <div className="mt-3">
                   {metaGenerating ? (
-                    <div className="max-w-[720px] text-[15px] leading-relaxed animate-gradient-text bg-[length:300%_100%] bg-clip-text text-transparent bg-gradient-to-r from-muted-foreground via-violet to-muted-foreground">
+                    <div className="max-w-[720px] text-[15px] leading-relaxed bg-[length:300%_100%] bg-clip-text text-transparent bg-gradient-to-r from-muted-foreground via-violet to-muted-foreground">
                       {i18n.t('guide.writingDescription')}
                     </div>
                   ) : editing ? (

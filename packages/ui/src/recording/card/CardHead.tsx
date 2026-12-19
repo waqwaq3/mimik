@@ -17,7 +17,7 @@ export function CardHead({ label, count, recording, paused, collapsed, badge, on
   const counted = [String(count)];
   const toggleLabel = i18n.t(collapsed ? 'desktop.expand' : 'desktop.collapse');
   const dot = recording
-    ? `animate-[breathe_1.6s_ease-in-out_infinite] ${collapsed ? 'bg-red-400' : 'bg-destructive shadow-[0_0_0_3px_rgba(220,38,38,0.18)]'}`
+    ? ` ${collapsed ? 'bg-red-400' : 'bg-destructive shadow-[0_0_0_3px_rgba(220,38,38,0.18)]'}`
     : 'bg-gray-400';
 
   return (

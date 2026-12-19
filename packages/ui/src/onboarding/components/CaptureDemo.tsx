@@ -107,7 +107,7 @@ export function CaptureDemo({ onPhase }: { onPhase: (phase: 1 | 2 | 3) => void }
 
   const count = demo.steps.length;
   const counted = i18n.t(count === 1 ? 'recording.recording' : 'recording.recordingPlural', [String(count)]);
-  const dot = `size-1.5 shrink-0 rounded-full ${demo.recording ? 'animate-pulse bg-destructive' : 'bg-gray-400'}`;
+  const dot = `size-1.5 shrink-0 rounded-full ${demo.recording ? ' bg-destructive' : 'bg-gray-400'}`;
   const markRing =
     'after:absolute after:-inset-[5px] after:rounded-lg after:border-2 after:border-dashed after:border-mascot';
 
@@ -170,7 +170,7 @@ export function CaptureDemo({ onPhase }: { onPhase: (phase: 1 | 2 | 3) => void }
                 <span>{i18n.t(demo.recording ? 'desktop.tipWaiting' : 'desktop.tipArmed')}</span>
               </div>
             ) : (
-              <div key={count} className="flex animate-rise flex-col gap-0.5">
+              <div key={count} className="flex flex-col gap-0.5">
                 <span className="relative block h-12 rounded-md border border-secondary bg-background">
                   <span className="absolute top-[52%] left-[46%] h-[26%] w-[34%] rounded-[3px] border-[1.5px] border-dashed border-mascot" />
                 </span>
@@ -216,7 +216,7 @@ export function CaptureDemo({ onPhase }: { onPhase: (phase: 1 | 2 | 3) => void }
           </span>
           <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden">
             {demo.steps.map((step) => (
-              <div key={step} className="animate-rise overflow-hidden rounded-md border border-secondary">
+              <div key={step} className=" overflow-hidden rounded-md border border-secondary">
                 <span className="block h-[22px] bg-background" />
                 <p className="px-1.5 py-1 text-[8px] font-semibold">{step}</p>
               </div>
@@ -234,7 +234,7 @@ export function CaptureDemo({ onPhase }: { onPhase: (phase: 1 | 2 | 3) => void }
 
       {demo.plus && (
         <span
-          className="pointer-events-none absolute animate-rise rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-white"
+          className="pointer-events-none absolute rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-white"
           style={{ left: demo.plus.x, top: demo.plus.y }}
         >
           {i18n.t('onboarding.demoPlusStep')}
@@ -264,7 +264,7 @@ export function CaptureDemo({ onPhase }: { onPhase: (phase: 1 | 2 | 3) => void }
       {demo.ripple && (
         <span
           key={demo.ripple.n}
-          className="pointer-events-none absolute z-[4] -mt-[13px] -ml-[13px] size-[26px] animate-[ripple_0.45s_ease-out_forwards] rounded-full border-2 border-mascot opacity-0"
+          className="pointer-events-none absolute z-[4] -mt-[13px] -ml-[13px] size-[26px] rounded-full border-2 border-mascot opacity-70"
           style={{ left: demo.ripple.x, top: demo.ripple.y }}
         />
       )}

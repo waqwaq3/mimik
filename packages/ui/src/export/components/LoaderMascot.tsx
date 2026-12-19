@@ -39,7 +39,7 @@ export function LoaderMascot({ filming, size = 128 }: { filming: boolean; size?:
             />
           ))}
           <g className={`transition-opacity duration-300 ${filming ? 'opacity-0' : 'opacity-100'}`}>
-            <ellipse cx="100" cy="142" rx="11" ry="6" className="fill-lavender animate-talk [transform-box:fill-box]" />
+            <ellipse cx="100" cy="142" rx="11" ry="6" className="fill-lavender [transform-box:fill-box]" />
           </g>
           <path
             d={face.mouth}
@@ -55,7 +55,7 @@ export function LoaderMascot({ filming, size = 128 }: { filming: boolean; size?:
           <circle {...camera.lens} fill="#080818" />
           <circle {...camera.glint} className="fill-lavender" opacity={0.4} />
           <rect {...camera.flashUnit} className="fill-lavender" opacity={0.7} />
-          <circle {...camera.flash} className="fill-lavender animate-[cam-flash_3s_ease_infinite]" />
+          <circle {...camera.flash} className="fill-lavender" />
           <circle {...camera.light} className="fill-mascot" />
           {camera.hands.map((hand) => (
             <ellipse key={hand.cx} {...hand} className="fill-primary" />
@@ -71,7 +71,7 @@ export function LoaderMascot({ filming, size = 128 }: { filming: boolean; size?:
         strokeLinecap="round"
       >
         {WAVES.map((d, i) => (
-          <path key={d} d={d} className="animate-wave" style={{ animationDelay: `${i * 200}ms` }} />
+          <path key={d} d={d} className="" style={{ animationDelay: `${i * 200}ms` }} />
         ))}
       </svg>
     </span>

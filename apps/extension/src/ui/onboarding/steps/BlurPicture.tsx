@@ -12,7 +12,7 @@ const SAMPLES: Record<PresetKey, { label: string; value: string }> = {
 export function BlurPicture({ presets }: { presets: Record<PresetKey, boolean> }) {
   return (
     <div className="light absolute inset-x-[9%] top-[12%] bottom-0 flex flex-col justify-evenly overflow-hidden rounded-t-[7px] bg-white px-[9%] py-1 text-[7.5px] leading-none shadow-[0_4px_14px_rgba(30,27,75,0.12)]">
-      <span className="absolute inset-x-0 top-0 h-0.5 animate-[ob-scan_4s_ease-in-out_infinite] bg-primary opacity-0 motion-reduce:hidden" />
+      <span className="absolute inset-x-0 top-0 h-0.5 bg-primary" />
       {(Object.keys(PRESET_LABELS) as PresetKey[]).map((key) => (
         <div key={key} className="flex items-center justify-between gap-1.5">
           <span className="text-muted-foreground">{SAMPLES[key].label}</span>

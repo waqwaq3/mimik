@@ -19,9 +19,9 @@ export function EmptyGuideState() {
           />
         </svg>
         <div className="absolute -top-2 -right-3 flex gap-0.5 text-muted-foreground/40">
-          <span className="text-sm animate-pulse">z</span>
-          <span className="text-xs animate-pulse [animation-delay:400ms]">z</span>
-          <span className="text-[10px] animate-pulse [animation-delay:800ms]">z</span>
+          <span className="text-sm">z</span>
+          <span className="text-xs">z</span>
+          <span className="text-[10px]">z</span>
         </div>
       </div>
       <p className="text-sm font-medium text-foreground mt-5">{i18n.t('emptyGuide.title')}</p>

@@ -7,10 +7,10 @@ export function HighlightPicture({ color }: { color: string }) {
       <i className="block h-[5px] w-[80%] rounded-full bg-lavender/60" />
       <span className="relative mt-[4%] h-3.5 w-[44%] rounded bg-gray-200">
         <span
-          className="absolute -inset-1 animate-[ob-mark_4s_ease-in-out_infinite] rounded-md border-2 motion-reduce:animate-none"
+          className="absolute -inset-1 rounded-md border-2"
           style={{ borderColor: color }}
         />
-        <DemoCursor className="top-[55%] left-[60%] animate-[ob-cur-in_4s_ease-in-out_infinite] motion-reduce:hidden" />
+        <DemoCursor className="top-[55%] left-[60%] motion-reduce:hidden" />
       </span>
       <i className="block h-[5px] w-[40%] rounded-full bg-lavender/60" />
     </div>
