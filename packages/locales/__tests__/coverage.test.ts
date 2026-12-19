@@ -1,22 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { LOCALES, localeKeys, localeMessage } from './read-locale';
+import { localeKeys, localeMessage } from './read-locale';
 
-function placeholders(locale: string, key: string): string[] {
-  return [...new Set(localeMessage(locale, key).match(/\$\d/g) ?? [])].sort();
-}
+describe('Japanese locale', () => {
+  it('has messages with well-formed placeholders', () => {
+    const keys = localeKeys('ja');
+    expect(keys.length).toBeGreaterThan(0);
+    for (const key of keys) {
+      const message = localeMessage('ja', key);
+      expect(message.length).toBeGreaterThan(0);
+      for (const placeholder of message.match(/\$\d/g) ?? []) {
+        expect(Number(placeholder.slice(1))).toBeGreaterThan(0);
+      }
+    }
+  });
 
-describe('locale coverage', () => {
-  for (const locale of LOCALES) {
-    if (locale === 'en') continue;
-    it(`${locale} matches the English message keys`, () => {
-      expect(localeKeys(locale)).toEqual(localeKeys('en'));
-    });
-
-    it(`${locale} keeps every placeholder the English message has`, () => {
-      const mismatched = localeKeys('en').filter(
-        (key) => placeholders(locale, key).join() !== placeholders('en', key).join(),
-      );
-      expect(mismatched).toEqual([]);
-    });
-  }
+  it('declares itself as Japanese', () => {
+    expect(localeMessage('ja', 'meta.locale')).toBe('ja');
+  });
 });

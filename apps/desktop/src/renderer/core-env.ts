@@ -1,19 +1,13 @@
 import { configureCore } from '@mimik/core/env';
 import type { Settings, SettingsKey } from '@mimik/core/guides/types';
 import { translate } from '@mimik/core/i18n/translate';
-import { appLocale } from '../main/app-locale';
 import { APP_MESSAGES as MESSAGES } from '../main/app-messages';
 
-const locale = appLocale(window.localStorage.getItem('appLanguage')?.replace(/^"|"$/g, ''), navigator.language);
-window.mimik?.locale(locale);
-document.documentElement.lang = locale;
+document.documentElement.lang = 'ja';
 
 configureCore({
   client: 'desktop',
-  t: (key, substitutions) => {
-    const text = translate(MESSAGES[locale], key, substitutions);
-    return text === key ? translate(MESSAGES.en, key, substitutions) : text;
-  },
+  t: (key, substitutions) => translate(MESSAGES, key, substitutions),
   assetUrl: (path) => new URL(path.replace(/^\//, ''), document.baseURI).href,
   storage: {
     get: async <K extends SettingsKey>(keys: readonly K[]) => {

@@ -1,8 +1,7 @@
 import { i18n } from '@mimik/core/env';
 import { AppearanceSettings, Switch } from '@mimik/ui';
-import { Languages, Power } from 'lucide-react';
+import { Power } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { AppLanguage } from './AppLanguage';
 import { Card } from './Card';
 import { Row } from './Row';
 
@@ -17,12 +16,6 @@ export function GeneralSettings({ onSaved }: { onSaved: () => void }) {
 
   return (
     <>
-      <Card icon={Languages} title={i18n.t('desktop.cardLanguage')}>
-        <Row label={i18n.t('desktop.appLanguage')} hint={i18n.t('desktop.appLanguageHint')}>
-          <AppLanguage />
-        </Row>
-      </Card>
-
       <AppearanceSettings />
 
       <Card icon={Power} title={i18n.t('desktop.cardStartup')}>

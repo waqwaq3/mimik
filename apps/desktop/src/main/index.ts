@@ -436,7 +436,6 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(() => {
-    mainI18n.setLocale(app.getLocale());
     if (!app.getLoginItemSettings().wasOpenedAsHidden) openSplash();
     registerScreenshotProtocol();
     registerAppIconProtocol();
@@ -457,13 +456,6 @@ if (!app.requestSingleInstanceLock()) {
       }
     });
     ipcMain.handle('mimik:screenshots:sweep', (_event, keep: string[]) => sweepScreenshots(keep));
-    ipcMain.on('mimik:app:relocalise', () => {
-      for (const win of BrowserWindow.getAllWindows()) win.webContents.reload();
-    });
-    ipcMain.on('mimik:app:locale', (_event, code: string) => {
-      mainI18n.setLocale(code);
-      refreshTray();
-    });
 
     captureSettings = loadSettings();
     const labelOf = (accelerator: string | null) =>
