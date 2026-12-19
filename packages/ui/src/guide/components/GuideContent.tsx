@@ -270,14 +270,8 @@ export function GuideContent({
         <div className="space-y-6">
           {[0, 1, 2].map((i) => (
             <div key={i} className="rounded-xl border border-border/50 p-4">
-              <div
-                className="aspect-video rounded-lg bg-skeleton mb-3"
-                style={{ animationDelay: `${i * 150}ms` }}
-              />
-              <div
-                className="h-4 w-3/4 rounded bg-border/40"
-                style={{ animationDelay: `${i * 150 + 50}ms` }}
-              />
+              <div className="aspect-video rounded-lg bg-skeleton mb-3" style={{ animationDelay: `${i * 150}ms` }} />
+              <div className="h-4 w-3/4 rounded bg-border/40" style={{ animationDelay: `${i * 150 + 50}ms` }} />
             </div>
           ))}
         </div>

@@ -14,11 +14,7 @@ export function LoginPicture({ mac }: { mac: boolean }) {
         {i18n.t('onboarding.loginWelcome')}
         <span className="flex gap-[3px]">
           {DOTS.map((dot, i) => (
-            <i
-              key={dot}
-              className="size-1 rounded-full bg-primary"
-              style={{ animationDelay: `${i * 0.15}s` }}
-            />
+            <i key={dot} className="size-1 rounded-full bg-primary" style={{ animationDelay: `${i * 0.15}s` }} />
           ))}
         </span>
       </div>
