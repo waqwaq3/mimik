@@ -21,6 +21,7 @@ import {
 } from 'docx';
 import { i18n } from '@/core/env';
 import { type Branding, dataUrlToBytes, fitLogo, loadBranding } from '@/core/export/branding';
+import { EXPORT_THEME } from '@/core/export/export-theme';
 import { type ExportOptions, IMAGE_SCALE_FACTORS, loadExportOptions } from '@/core/export/options';
 import { blobToArrayBuffer, extractDomain, formatDate, stepContext } from '@/core/export/utils';
 import { actionSteps, calloutAccent, isBlock, stepNumbers, tint } from '@/core/guides/blocks';
@@ -54,9 +55,9 @@ const CALLOUT_BAR_SIZE = 18;
 const CALLOUT_PAD_X_MM = 3;
 const CALLOUT_PAD_Y_MM = 2;
 
-const INK = '1E1B4B';
-const MUTED = '6B7280';
-const HAIR = 'E5E7EB';
+const INK = EXPORT_THEME.ink.slice(1);
+const MUTED = EXPORT_THEME.muted.slice(1);
+const HAIR = EXPORT_THEME.hair.slice(1);
 
 const NONE = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
 const NO_BORDERS = { top: NONE, right: NONE, bottom: NONE, left: NONE };
