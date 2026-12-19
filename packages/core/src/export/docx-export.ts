@@ -32,7 +32,7 @@ import { renderScreenshot } from '@/core/screenshot/render';
 const DOCX_MAX_IMAGE_WIDTH = 520;
 const DOCX_MAX_IMAGE_HEIGHT = 640; // px @ 96dpi, fits one page after margins
 const DOCX_STEP_INDENT = 900;
-const DOCX_FONT_FAMILY = 'Helvetica';
+const DOCX_FONT_FAMILY = { ascii: 'Yu Gothic', hAnsi: 'Yu Gothic', eastAsia: 'Yu Gothic', cs: 'Yu Gothic' };
 
 const MM = 56.7;
 const dxa = (mm: number) => Math.round(mm * MM);

@@ -324,7 +324,7 @@ interface TooltipBox {
 }
 
 function measureTooltip(ctx: Ctx, text: string): TooltipBox | null {
-  ctx.font = `500 ${TOOLTIP_FONT_SIZE}px Poppins, sans-serif`;
+  ctx.font = `500 ${TOOLTIP_FONT_SIZE}px 'Yu Gothic', 'YuGothic', sans-serif`;
   const lines = wrapLines(text, FRAME_WIDTH * TOOLTIP_MAX_WIDTH_RATIO, (line) => ctx.measureText(line).width);
   if (lines.length === 0) return null;
 
@@ -484,7 +484,7 @@ function drawBlockText(ctx: Ctx, layer: BlockLayer) {
   const fontSize = heading ? HEADING_FONT_SIZE : CALLOUT_FONT_SIZE;
   const lineHeight = heading ? HEADING_LINE_HEIGHT : CALLOUT_LINE_HEIGHT;
 
-  ctx.font = `700 ${fontSize}px Poppins, sans-serif`;
+  ctx.font = `700 ${fontSize}px 'Yu Gothic', 'YuGothic', sans-serif`;
   const lines = wrapLines(
     layer.description,
     FRAME_WIDTH * BLOCK_MAX_WIDTH_RATIO,
@@ -624,12 +624,12 @@ async function drawCardFrame(ctx: Ctx, guide: Guide, steps: Step[], brand: Brand
 
   let y = 150;
   ctx.fillStyle = MUTED;
-  ctx.font = '700 14px Poppins, sans-serif';
+  ctx.font = '700 14px 'Yu Gothic', 'YuGothic', sans-serif';
   ctx.fillText(label.toUpperCase(), COVER_MARGIN, y);
   y += 34;
 
   ctx.fillStyle = ON_DARK;
-  ctx.font = '700 52px Poppins, sans-serif';
+  ctx.font = '700 52px 'Yu Gothic', 'YuGothic', sans-serif';
   const titleWidth = FRAME_WIDTH - COVER_MARGIN * 2 - (brand.logo ? 240 : 0);
   for (const line of wrapLines(guide.title, titleWidth, (l) => ctx.measureText(l).width, 2)) {
     ctx.fillText(line, COVER_MARGIN, y);
@@ -656,10 +656,10 @@ async function drawCardFrame(ctx: Ctx, guide: Guide, steps: Step[], brand: Brand
   cells.forEach(([label, value], index) => {
     const x = COVER_MARGIN + index * COVER_CELL_WIDTH;
     ctx.fillStyle = MUTED;
-    ctx.font = '700 12px Poppins, sans-serif';
+    ctx.font = '700 12px 'Yu Gothic', 'YuGothic', sans-serif';
     ctx.fillText(label, x, y);
     ctx.fillStyle = ON_DARK;
-    ctx.font = '700 30px Poppins, sans-serif';
+    ctx.font = '700 30px 'Yu Gothic', 'YuGothic', sans-serif';
     ctx.fillText(value, x, y + 20);
   });
 
@@ -673,7 +673,7 @@ async function drawCardFrame(ctx: Ctx, guide: Guide, steps: Step[], brand: Brand
   const footer = [brand.footer, brand.attribution ? i18n.t('export.madeWith') : ''].filter(Boolean).join('   ·   ');
   if (footer) {
     ctx.fillStyle = MUTED;
-    ctx.font = '500 15px Poppins, sans-serif';
+    ctx.font = '500 15px 'Yu Gothic', 'YuGothic', sans-serif';
     ctx.fillText(footer, COVER_MARGIN, FRAME_HEIGHT - 96);
   }
 }

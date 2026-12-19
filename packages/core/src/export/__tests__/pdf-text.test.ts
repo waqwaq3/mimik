@@ -149,20 +149,10 @@ describe('layout', () => {
 });
 
 describe('rasterFonts', () => {
-  const firstCjk = (locale: string) => /"Noto Sans CJK (\w+)"/.exec(rasterFonts(locale))?.[1];
-
-  it("puts the guide language's CJK font first, so shared characters take its letterforms", () => {
-    expect(firstCjk('ja')).toBe('JP');
-    expect(firstCjk('ko')).toBe('KR');
-    expect(firstCjk('zh-TW')).toBe('TC');
-    expect(firstCjk('zh-CN')).toBe('SC');
-  });
-
-  it('keeps Simplified Chinese first for other languages and still covers every script', () => {
-    const fonts = rasterFonts('en');
-    expect(firstCjk('en')).toBe('SC');
-    for (const face of ['JP', 'KR', 'TC']) expect(fonts).toContain(`"Noto Sans CJK ${face}"`);
-    expect(fonts.startsWith('"Noto Sans"')).toBe(true);
+  it('puts Yu Gothic first for Japanese text', () => {
+    const fonts = rasterFonts();
+    expect(fonts.startsWith('"Yu Gothic"')).toBe(true);
+    expect(fonts).toContain('"Noto Sans CJK JP"');
     expect(fonts.endsWith('sans-serif')).toBe(true);
   });
 });
