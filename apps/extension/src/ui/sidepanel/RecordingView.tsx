@@ -1,6 +1,5 @@
 import { extractDomain } from '@mimik/core/guides/domain';
 import {
-  AiFailureNotice,
   CameraMascot,
   FinishButton,
   RecordingIconButton,
@@ -17,19 +16,13 @@ import type { PauseReason } from '@/core/capture/machine';
 import { deleteStep, getScreenshotsForSteps, getStepsForGuide } from '@/core/guides/service';
 import type { Screenshot, Step } from '@/core/guides/types';
 import { getActiveTab } from '@/lib/browser-api/get-active-tab';
-import { localStorage } from '@/lib/browser-api/local-storage';
 import { sendMessage } from '@/lib/messaging';
-import type { PanelAiUpdate, PanelVoiceUpdate } from '@/lib/port/types';
 import { timeAgo } from './lib/time-ago';
-import { MicToggle } from './MicToggle';
-import { VoiceStatus } from './VoiceStatus';
 
 interface RecordingViewProps {
   guideId: string;
   onStop: () => void;
   onDiscard: () => void;
-  voice: PanelVoiceUpdate;
-  aiFailure: PanelAiUpdate | null;
   paused: boolean;
   pauseReason: PauseReason | null;
 }
@@ -39,18 +32,9 @@ interface LiveStep {
   screenshot?: Screenshot;
 }
 
-export function RecordingView({
-  guideId,
-  onStop,
-  onDiscard,
-  voice,
-  aiFailure,
-  paused,
-  pauseReason,
-}: RecordingViewProps) {
+export function RecordingView({ guideId, onStop, onDiscard, paused, pauseReason }: RecordingViewProps) {
   const [steps, setSteps] = useState<LiveStep[]>([]);
   const [siteUrl, setSiteUrl] = useState('');
-  const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [, setTick] = useState(0);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -95,17 +79,6 @@ export function RecordingView({
       if (tab?.url) setSiteUrl(tab.url);
     });
   }, []);
-
-  useEffect(() => {
-    if (import.meta.env.BROWSER === 'firefox') return;
-    localStorage.get(['voiceEnabled']).then((stored) => setVoiceEnabled(stored.voiceEnabled === true));
-  }, []);
-
-  useEffect(() => {
-    if (voice.phase !== 'error' || voice.reason !== 'permission-denied') return;
-    setVoiceEnabled(false);
-    void localStorage.set({ voiceEnabled: false });
-  }, [voice.phase, voice.reason]);
 
   const handleBlur = useCallback(async () => {
     await sendMessage('enterBlurMode', undefined);
@@ -171,11 +144,7 @@ export function RecordingView({
                       {liveStep.step.aiPending ? (
                         <p className="flex items-center gap-1.5 text-[13px] font-medium leading-snug text-muted-foreground">
                           <Loader2 size={13} className="animate-spin" />
-                          {i18n.t(
-                            voice.phase === 'recording' || voice.phase === 'transcribing'
-                              ? 'editor.transcribingStepDescription'
-                              : 'editor.writingStepDescription',
-                          )}
+                          {i18n.t('editor.writingStepDescription')}
                         </p>
                       ) : (
                         <p className="text-[13px] font-medium leading-snug text-foreground">
@@ -211,18 +180,8 @@ export function RecordingView({
       </div>
 
       <div className="shrink-0 border-t border-border">
-        <AiFailureNotice failure={aiFailure} />
-        {import.meta.env.BROWSER !== 'firefox' && <VoiceStatus update={voice} enabled={voiceEnabled} paused={paused} />}
         <div className="px-4 py-2.5 flex items-center gap-1.5">
           <FinishButton onClick={onStop} />
-          {import.meta.env.BROWSER !== 'firefox' && (
-            <MicToggle
-              enabled={voiceEnabled}
-              live={voice.phase === 'recording'}
-              paused={paused}
-              onChange={setVoiceEnabled}
-            />
-          )}
           <RecordingIconButton label={i18n.t('recording.smartBlur')} disabled={paused} onClick={handleBlur}>
             <EyeOff />
           </RecordingIconButton>

@@ -1,4 +1,4 @@
-import { resolveByLocale } from '@mimik/core/capture/ai/locale';
+import { resolveByLocale } from '@mimik/core/i18n/resolve-by-locale';
 
 const APP_LOCALES = ['en', 'de', 'es', 'fr', 'pt-BR', 'zh-CN', 'ru', 'ja', 'ko', 'zh-TW'] as const;
 

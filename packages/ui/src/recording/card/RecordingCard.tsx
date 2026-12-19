@@ -3,7 +3,6 @@ import { CaptureState } from '@mimik/core/capture/machine';
 import { i18n } from '@mimik/core/env';
 import { type PointerEvent, type ReactNode, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { AiFailureNotice } from '../../ai/components/AiFailureNotice';
 import { CardFoot } from './CardFoot';
 import { CardHead } from './CardHead';
 import { CardIntro } from './CardIntro';
@@ -11,14 +10,12 @@ import { CardPrinter } from './CardPrinter';
 import { CardStage } from './CardStage';
 import { KeyHint } from './KeyHint';
 import { advancePrintRun, type PrintRun } from './lib/advance-print-run';
-import { VoiceLine } from './VoiceLine';
 
 const AI_WAIT_MS = 8000;
 
 interface RecordingCardProps {
   view: CardView | null;
   onCommand: (command: CardCommand) => void;
-  mic?: ReactNode;
   tools?: ReactNode;
   badge?: ReactNode;
   pausedExtra?: ReactNode;
@@ -32,7 +29,6 @@ interface RecordingCardProps {
 export function RecordingCard({
   view,
   onCommand,
-  mic,
   tools,
   badge,
   pausedExtra,
@@ -187,7 +183,7 @@ export function RecordingCard({
 
   if (!view || !frame) return null;
 
-  const { state, step, busy, starting, shortcuts, narration } = view;
+  const { state, step, busy, starting, shortcuts } = view;
   const armed = state === CaptureState.ARMED;
   const recording = state === CaptureState.RECORDING;
   const paused = state === CaptureState.PAUSED;
@@ -272,23 +268,18 @@ export function RecordingCard({
           tip={i18n.t(armed ? 'desktop.tipArmed' : resting ? 'desktop.tipPaused' : 'desktop.tipWaiting')}
         />
         <KeyHint
-          hidden={introHidden || resting || !shortcut || Boolean(narration)}
+          hidden={introHidden || resting || !shortcut}
           shortcut={shortcut ?? ''}
           messageKey={armed ? 'desktop.hintStartStop' : 'desktop.hintCapture'}
         />
-        <VoiceLine narration={narration} hidden={collapsed || !narration} hintHidden={introHidden} />
       </div>
       <div hidden={collapsed || !paused}>{pausedExtra}</div>
-      <div id="aiNotice" hidden={collapsed || armed || !view.aiFailure}>
-        <AiFailureNotice failure={view.aiFailure} />
-      </div>
       <CardFoot
         state={state}
         hidden={collapsed}
         starting={starting}
         busy={busy}
         blocked={blocked}
-        mic={mic}
         tools={tools}
         onCommand={onCommand}
       />

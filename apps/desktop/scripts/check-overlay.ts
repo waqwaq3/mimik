@@ -282,28 +282,6 @@ app.whenReady().then(async () => {
   await settle();
   check('removing the step reaches the host', commands.includes('deleteStep'), `commands: ${commands.join(', ')}`);
 
-  overlay.run('narration:start');
-  await settle();
-  check(
-    'turning narration on reaches the host and keeps recording',
-    commands.includes('narration:start') && overlay.state === CaptureState.RECORDING,
-    `state ${overlay.state}, commands: ${commands.join(', ')}`,
-  );
-
-  overlay.setNarration({ level: 0.8, speaking: true });
-  await settle();
-  const narrating = await card(
-    "shown: !document.querySelector('#voice').hidden, text: document.querySelector('#voice').textContent, height: document.body.scrollHeight",
-  );
-  overlay.setNarration(null);
-  await settle();
-  const quiet = await card("shown: !document.querySelector('#voice').hidden, height: document.body.scrollHeight");
-  check(
-    'narrating shows the meter, and it goes when narration stops',
-    narrating.shown === true && String(narrating.text).includes('Hearing you') && quiet.shown === false,
-    `while narrating: ${narrating.text} (${narrating.height}px); after: shown ${quiet.shown} (${quiet.height}px)`,
-  );
-
   overlay.setBusy(true);
   await settle();
   const whileBusy = await windowWithHash('controls')?.webContents.executeJavaScript(
@@ -373,19 +351,6 @@ app.whenReady().then(async () => {
     shortTitle.height === veil.height && longTitle.height === veil.height && longTitle.preview < shortTitle.preview,
     `${veil.height} px while capturing, ${shortTitle.height} px with a short title, ${longTitle.height} px with a long one, preview ${shortTitle.preview} → ${longTitle.preview} px`,
   );
-  overlay.setAiFailure({ reason: 'rejected', provider: 'openai' });
-  await settle();
-  const failed = await card(
-    "shown: !document.querySelector('#aiNotice').hidden, text: document.querySelector('#aiNotice').textContent",
-  );
-  overlay.setAiFailure(null);
-  await settle();
-  const cleared = await card("shown: !document.querySelector('#aiNotice').hidden");
-  check(
-    'a failed AI description says why, in the extension words',
-    failed.shown === true && String(failed.text).includes('OpenAI') && cleared.shown === false,
-    `notice: ${failed.text}; after clearing shown: ${cleared.shown}`,
-  );
   const whenIdle = await windowWithHash('controls')?.webContents.executeJavaScript(
     "document.querySelector('#primary').disabled",
   );
@@ -393,8 +358,8 @@ app.whenReady().then(async () => {
     "JSON.stringify([...document.querySelectorAll('#foot button')].map((b) => b.id + ':' + b.textContent.trim()))",
   );
   check(
-    'Finish leads the footer, with the mic, Pause and Discard after it',
-    /^\["primary:Finish","mic:","secondary:","discard:"\]$/.test(String(order)),
+    'Finish leads the footer, with Pause and Discard after it',
+    /^\["primary:Finish","secondary:","discard:"\]$/.test(String(order)),
     String(order),
   );
   check(

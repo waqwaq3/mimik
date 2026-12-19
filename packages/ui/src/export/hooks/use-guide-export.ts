@@ -3,11 +3,9 @@ import { exportGuideAsHTML } from '@mimik/core/export/html-export';
 import { DEFAULT_EXPORT_OPTIONS, type ExportOptions } from '@mimik/core/export/options';
 import { exportGuideAsPDF } from '@mimik/core/export/pdf-export';
 import { withPreviewStyles } from '@mimik/core/export/preview';
-import type { VoiceoverSkip } from '@mimik/core/export/video-export';
 import type { Guide, Screenshot, Step } from '@mimik/core/guides/types';
 import { BUNDLE_EXTENSION } from '@mimik/core/transfer/schema';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { exportProgress, MUX_PROGRESS_SHARE, VOICE_PROGRESS_SHARE } from '../lib/export-progress';
 
 export type ExportFormat = 'bundle' | 'docx' | 'gif' | 'html' | 'markdown' | 'pdf' | 'video';
 
@@ -16,7 +14,6 @@ export interface GuideExport {
   rendering: boolean;
   running: ExportFormat | null;
   progress: number;
-  voiceoverError: VoiceoverSkip | null;
   run: (format: ExportFormat) => Promise<void>;
   cancel: () => void;
 }
@@ -27,15 +24,13 @@ interface Params {
   steps: Step[];
   screenshots: Map<string, Screenshot>;
   options: ExportOptions;
-  voiceover: boolean;
 }
 
-export function useGuideExport({ active, guide, steps, screenshots, options, voiceover }: Params): GuideExport {
+export function useGuideExport({ active, guide, steps, screenshots, options }: Params): GuideExport {
   const [html, setHtml] = useState('');
   const [rendering, setRendering] = useState(false);
   const [running, setRunning] = useState<ExportFormat | null>(null);
   const [progress, setProgress] = useState(0);
-  const [voiceoverError, setVoiceoverError] = useState<VoiceoverSkip | null>(null);
   const abort = useRef<AbortController | null>(null);
 
   const { cover, screenshots: withScreenshots, stepUrls, imageScale, stepDescriptions } = options;
@@ -97,31 +92,12 @@ export function useGuideExport({ active, guide, steps, screenshots, options, voi
         const controller = new AbortController();
         abort.current = controller;
         setProgress(0);
-        setVoiceoverError(null);
-        const voiceShare = voiceover ? VOICE_PROGRESS_SHARE : 0;
-        const muxShare = voiceover ? MUX_PROGRESS_SHARE : 0;
-        let allClipsLanded = false;
         const { exportGuideAsVideo } = await import('@mimik/core/export/video-export');
-        const built = await exportGuideAsVideo(
-          guide,
-          steps,
-          screenshots,
-          { ...options, voiceover },
-          {
-            signal: controller.signal,
-            onProgress: (encoded, frames) =>
-              setProgress(
-                exportProgress.encode(encoded, frames, allClipsLanded ? voiceShare : 0, allClipsLanded ? muxShare : 0),
-              ),
-            onVoiceProgress: (done, total) => {
-              allClipsLanded = done === total;
-              setProgress(exportProgress.narrate(done, total, voiceShare));
-            },
-            onMuxProgress: (done, total) => setProgress(exportProgress.mux(done, total, muxShare)),
-          },
-        );
+        const built = await exportGuideAsVideo(guide, steps, screenshots, options, {
+          signal: controller.signal,
+          onProgress: (encoded, frames) => setProgress(frames > 0 ? encoded / frames : 0),
+        });
         if (controller.signal.aborted) return;
-        setVoiceoverError(built.voiceoverError ?? null);
         downloadBlob(built.blob, safeFilename(guide.title, built.extension));
       }
     } catch (error) {
@@ -132,5 +108,5 @@ export function useGuideExport({ active, guide, steps, screenshots, options, voi
     }
   };
 
-  return { html, rendering, running, progress, voiceoverError, run, cancel: () => abort.current?.abort() };
+  return { html, rendering, running, progress, run, cancel: () => abort.current?.abort() };
 }

@@ -17,12 +17,6 @@ const rec = vi.hoisted(() => ({
   audioTracks: 0,
 }));
 
-const voice = vi.hoisted(() => ({
-  codecs: ['aac', 'opus'] as ('aac' | 'opus')[],
-  settings: { voiceoverProvider: 'openai', voiceoverApiKeys: { openai: 'sk_test' } } as Record<string, unknown>,
-  clips: new Map<number, AudioBuffer>(),
-}));
-
 const branding = vi.hoisted(() => ({
   value: {
     logo: null as null | { dataUrl: string; width: number; height: number },
@@ -109,27 +103,9 @@ vi.mock('@/core/export/video-support', async () => {
   };
 });
 
-const renderVoiceover = vi.hoisted(() => vi.fn());
-
-vi.mock('@/core/export/voiceover/render', () => ({ renderVoiceover }));
-
-vi.mock('@/core/export/voiceover/audio', async () => {
-  const actual = await vi.importActual<typeof import('@/core/export/voiceover/audio')>('@/core/export/voiceover/audio');
-  return {
-    ...actual,
-    pickVoiceContainer: vi.fn(async (containers: ('mp4' | 'webm')[]) => {
-      for (const container of containers) {
-        const codec = container === 'mp4' ? ('aac' as const) : ('opus' as const);
-        if (voice.codecs.includes(codec)) return { container, codec };
-      }
-      return null;
-    }),
-  };
-});
-
 vi.mock('@/core/env', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/core/env')>()),
-  localStorage: { get: vi.fn(async () => voice.settings), set: vi.fn(async () => undefined) },
+  localStorage: { get: vi.fn(async () => ({})), set: vi.fn(async () => undefined) },
 }));
 
 vi.mock('@/core/screenshot/render', () => ({
@@ -143,10 +119,7 @@ vi.mock('@/core/export/branding', async () => {
 
 const { exportGuideAsVideo } = await import('@/core/export/video-export');
 const { renderScreenshot } = await import('@/core/screenshot/render');
-const { COVER_SECONDS, FPS, STEP_SECONDS, VOICE_LEAD_SEC, VOICE_TAIL_SEC } = await import(
-  '@/core/export/video-support'
-);
-const { toFrames } = await import('@/core/export/video-export');
+const { FPS } = await import('@/core/export/video-support');
 
 const guide: Guide = {
   id: 'g1',
@@ -204,11 +177,6 @@ beforeEach(() => {
   rec.buffer = true;
   rec.audio = [];
   rec.audioTracks = 0;
-  voice.codecs = ['aac', 'opus'];
-  voice.settings = { voiceoverProvider: 'openai', voiceoverApiKeys: { openai: 'sk_test' } };
-  voice.clips = new Map();
-  renderVoiceover.mockReset();
-  renderVoiceover.mockImplementation(async () => voice.clips);
   branding.value = { logo: null, footer: '', attribution: false, accent: '#4F46E5', custom: false };
   vi.mocked(renderScreenshot).mockClear();
   vi.mocked(renderScreenshot).mockResolvedValue(new Blob(['webp']));
@@ -560,194 +528,5 @@ describe('exportGuideAsVideo layers', () => {
 
     const alphas = rec.calls.filter((c) => c.m === 'set:globalAlpha').map((c) => c.a[0] as number);
     expect(alphas.some((a) => a > 0 && a < 1)).toBe(true);
-  });
-});
-
-describe('exportGuideAsVideo voiceover', () => {
-  const clip = (seconds: number) => ({ duration: seconds, length: Math.round(seconds * 44100) }) as AudioBuffer;
-
-  it('stays silent and on the structural timeline when the option is off', async () => {
-    const steps = [makeStep(0), makeStep(1)];
-    await exportGuideAsVideo(guide, steps, shotsFor(steps), opts({ cover: false, voiceover: false }));
-
-    expect(rec.audioTracks).toBe(0);
-    expect(rec.added).toHaveLength(157 * 2 - 10);
-  });
-
-  it('stays silent for a caller that passes no options, whatever was saved', async () => {
-    voice.settings = { ...voice.settings, exportOptions: { ...DEFAULT_EXPORT_OPTIONS, voiceover: true, cover: false } };
-    voice.clips = new Map([[0, clip(9)]]);
-    const steps = [makeStep(0), makeStep(1)];
-    await exportGuideAsVideo(guide, steps, shotsFor(steps));
-
-    expect(renderVoiceover).not.toHaveBeenCalled();
-    expect(rec.audioTracks).toBe(0);
-  });
-
-  it('stops a narrated export cancelled while the voice track is being written', async () => {
-    const controller = new AbortController();
-    voice.clips = new Map([[0, clip(2)]]);
-    const steps = [makeStep(0), makeStep(1)];
-
-    await expect(
-      exportGuideAsVideo(guide, steps, shotsFor(steps), opts({ cover: false, voiceover: true }), {
-        signal: controller.signal,
-        onMuxProgress: () => controller.abort(),
-      }),
-    ).rejects.toMatchObject({ name: 'AbortError' });
-
-    expect(rec.cancelled).toBe(1);
-    expect(rec.finalized).toBe(0);
-  });
-
-  it('holds a narrated step until its clip ends', async () => {
-    voice.clips = new Map([[0, clip(9)]]);
-    const steps = [makeStep(0), makeStep(1)];
-    await exportGuideAsVideo(guide, steps, shotsFor(steps), opts({ cover: false, voiceover: true }));
-
-    const first = toFrames(VOICE_LEAD_SEC + 9 + VOICE_TAIL_SEC);
-    expect(rec.audioTracks).toBe(1);
-    expect(rec.added).toHaveLength(first + 157 - 10);
-  });
-
-  it('lays each clip down at its own step, after the lead-in', async () => {
-    const coverClip = clip(1);
-    const secondStepClip = clip(2);
-    voice.clips = new Map([
-      [-1, coverClip],
-      [1, secondStepClip],
-    ]);
-    const steps = [makeStep(0), makeStep(1)];
-    await exportGuideAsVideo(guide, steps, shotsFor(steps), opts({ cover: true, voiceover: true }));
-
-    const startsAt = (buffer: AudioBuffer) => {
-      let cursor = 0;
-      for (const written of rec.audio) {
-        if (written === (buffer as unknown as { length: number })) return cursor / 44100;
-        cursor += written.length;
-      }
-      return null;
-    };
-
-    const stepTwoOpens = COVER_SECONDS + (toFrames(STEP_SECONDS) - 10) / FPS;
-    expect(startsAt(coverClip)).toBeCloseTo(VOICE_LEAD_SEC, 4);
-    expect(startsAt(secondStepClip)).toBeCloseTo(stepTwoOpens + VOICE_LEAD_SEC, 4);
-  });
-
-  it('exports a silent video when narration fails, instead of failing the export', async () => {
-    renderVoiceover.mockRejectedValueOnce(new Error('ElevenLabs rejected the API key (401)'));
-    const steps = [makeStep(0), makeStep(1)];
-
-    const result = await exportGuideAsVideo(guide, steps, shotsFor(steps), opts({ cover: false, voiceover: true }));
-
-    expect(result.blob).toBeInstanceOf(Blob);
-    expect(result.voiceoverError?.reason).toBe('failed');
-    expect(result.voiceoverError?.detail).toMatch(/401/);
-    expect(rec.audioTracks).toBe(0);
-    expect(rec.added).toHaveLength(157 * 2 - 10);
-  });
-
-  it('still aborts the export when the user cancels during narration', async () => {
-    renderVoiceover.mockRejectedValueOnce(new DOMException('Voiceover was aborted', 'AbortError'));
-    const steps = [makeStep(0)];
-
-    await expect(
-      exportGuideAsVideo(guide, steps, shotsFor(steps), opts({ cover: false, voiceover: true })),
-    ).rejects.toThrow(/aborted/i);
-  });
-
-  it('narrates on the AI key alone, with no voice-over key of its own', async () => {
-    voice.settings = { voiceoverProvider: 'openai', aiProvider: 'openai', aiApiKeys: { openai: 'sk-ai' } };
-    voice.clips = new Map([[0, clip(9)]]);
-    const steps = [makeStep(0), makeStep(1)];
-    await exportGuideAsVideo(guide, steps, shotsFor(steps), opts({ cover: false, voiceover: true }));
-
-    expect(rec.audioTracks).toBe(1);
-  });
-
-  it('falls back to a silent video when no key is stored, and says so', async () => {
-    voice.settings = {};
-    voice.clips = new Map([[0, clip(9)]]);
-    const steps = [makeStep(0), makeStep(1)];
-    const result = await exportGuideAsVideo(guide, steps, shotsFor(steps), opts({ cover: false, voiceover: true }));
-
-    expect(rec.audioTracks).toBe(0);
-    expect(rec.added).toHaveLength(157 * 2 - 10);
-    expect(result.voiceoverError).toEqual({ reason: 'noKey' });
-  });
-
-  it('falls back to a silent video when the browser cannot encode audio, and says so', async () => {
-    voice.codecs = [];
-    voice.clips = new Map([[0, clip(9)]]);
-    const steps = [makeStep(0)];
-    const result = await exportGuideAsVideo(guide, steps, shotsFor(steps), opts({ cover: false, voiceover: true }));
-
-    expect(rec.audioTracks).toBe(0);
-    expect(rec.added).toHaveLength(157);
-    expect(result.voiceoverError).toEqual({ reason: 'noAudioCodec' });
-  });
-
-  it('reports the skip when the guide has nothing to read aloud', async () => {
-    voice.clips = new Map([[0, clip(9)]]);
-    const steps = [{ ...makeStep(0), description: '' }];
-    const result = await exportGuideAsVideo(guide, steps, shotsFor(steps), opts({ cover: false, voiceover: true }));
-
-    expect(rec.audioTracks).toBe(0);
-    expect(result.voiceoverError).toEqual({ reason: 'nothingToSay' });
-  });
-
-  it('reports no error at all when narration lands', async () => {
-    voice.clips = new Map([[0, clip(2)]]);
-    const steps = [makeStep(0)];
-    const result = await exportGuideAsVideo(guide, steps, shotsFor(steps), opts({ cover: false, voiceover: true }));
-
-    expect(rec.audioTracks).toBe(1);
-    expect(result.voiceoverError).toBeUndefined();
-  });
-
-  it('prefers the container whose audio codec this browser can encode, as on Chromium for Linux', async () => {
-    rec.containers = ['mp4', 'webm'];
-    voice.codecs = ['opus'];
-    voice.clips = new Map([[0, clip(2)]]);
-    const steps = [makeStep(0)];
-    const result = await exportGuideAsVideo(guide, steps, shotsFor(steps), opts({ cover: false, voiceover: true }));
-
-    expect(result.extension).toBe('webm');
-    expect(rec.audioTracks).toBe(1);
-    expect(result.voiceoverError).toBeUndefined();
-  });
-
-  it('keeps mp4 when its audio codec is available too', async () => {
-    rec.containers = ['mp4', 'webm'];
-    voice.clips = new Map([[0, clip(2)]]);
-    const steps = [makeStep(0)];
-    const result = await exportGuideAsVideo(guide, steps, shotsFor(steps), opts({ cover: false, voiceover: true }));
-
-    expect(result.extension).toBe('mp4');
-    expect(rec.audioTracks).toBe(1);
-  });
-
-  it('leaves a silent export on the preferred container', async () => {
-    rec.containers = ['mp4', 'webm'];
-    voice.codecs = ['opus'];
-    const steps = [makeStep(0)];
-    const result = await exportGuideAsVideo(guide, steps, shotsFor(steps), opts({ cover: false }));
-
-    expect(result.extension).toBe('mp4');
-    expect(rec.audioTracks).toBe(0);
-  });
-
-  it('stretches the chapter marks to match the narrated timeline', async () => {
-    voice.clips = new Map([[0, clip(9)]]);
-    const steps = [makeStep(0), makeStep(1)];
-    const { chapters } = await exportGuideAsVideo(
-      guide,
-      steps,
-      shotsFor(steps),
-      opts({ cover: false, voiceover: true }),
-    );
-
-    expect(chapters[1]!.start).toBeCloseTo((toFrames(VOICE_LEAD_SEC + 9 + VOICE_TAIL_SEC) - 10) / FPS, 6);
-    expect(chapters[0]!.end).toBeCloseTo(chapters[1]!.start, 6);
   });
 });

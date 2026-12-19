@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { AI_LANGUAGES } from '@mimik/core/capture/ai/prompts';
 import { i18n } from '@mimik/core/env';
+import { APP_LANGUAGES } from '@mimik/core/i18n/app-languages';
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LanguageLabel } from '../LanguageLabel';
 
-const language = (code: string) => AI_LANGUAGES.find((item) => item.code === code)!;
+const language = (code: string) => APP_LANGUAGES.find((item) => item.code === code)!;
 
 describe('LanguageLabel', () => {
   afterEach(() => vi.restoreAllMocks());

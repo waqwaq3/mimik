@@ -1,5 +1,4 @@
-import type { TranscriptLine } from '@/core/capture/voice/types';
-import type { GuideTranscript, Step } from './types';
+import type { GuideTranscript, Step, TranscriptLine } from './types';
 
 const MS_PER_S = 1000;
 

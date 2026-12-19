@@ -21,7 +21,6 @@
     "@mimik/core": "workspace:*",
     "@mimik/ui": "workspace:*",
     "dexie": "^4.4.7",
-    "electron-updater": "^6.8.11",
     "get-windows": "^9.3.0",
     "lucide-react": "^1.86.0",
     "node-screenshots": "^0.2.8",

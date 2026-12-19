@@ -38,10 +38,7 @@ fileAssociations:
     description: Mimik guide
     role: Editor
     mimeType: application/x-mimik
-publish:
-  provider: github
-  owner: westpoint-io
-  repo: mimik
+publish: null
 mac:
   category: public.app-category.productivity
   artifactName: ${productName}-${version}-${arch}.${ext}

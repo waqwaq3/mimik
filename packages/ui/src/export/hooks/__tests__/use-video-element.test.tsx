@@ -7,7 +7,7 @@ import { useVideoElement } from '../use-video-element';
 afterEach(() => vi.restoreAllMocks());
 
 function Player() {
-  const player = useVideoElement(false);
+  const player = useVideoElement();
   return (
     <>
       <video ref={player.video} {...player.events}>

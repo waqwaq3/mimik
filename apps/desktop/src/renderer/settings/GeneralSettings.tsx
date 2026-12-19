@@ -1,11 +1,10 @@
 import { i18n } from '@mimik/core/env';
-import { AppearanceSettings, GitHubCard, Switch, TranslationNotice } from '@mimik/ui';
+import { AppearanceSettings, Switch } from '@mimik/ui';
 import { Languages, Power } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AppLanguage } from './AppLanguage';
 import { Card } from './Card';
 import { Row } from './Row';
-import { UpdatesCard } from './UpdatesCard';
 
 const LOGIN_HINT = navigator.userAgent.includes('Mac') ? 'desktop.startAtLoginHintMac' : 'desktop.startAtLoginHint';
 
@@ -38,12 +37,6 @@ export function GeneralSettings({ onSaved }: { onSaved: () => void }) {
           />
         </Row>
       </Card>
-
-      <UpdatesCard />
-
-      <GitHubCard />
-
-      <TranslationNotice />
     </>
   );
 }

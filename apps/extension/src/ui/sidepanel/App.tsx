@@ -1,6 +1,6 @@
 import { isLive } from '@mimik/core/capture/is-live';
 import { logger } from '@mimik/core/logger';
-import { Button, Input, TooltipProvider, UpdateNotice, VoiceNotice } from '@mimik/ui';
+import { Button, Input, TooltipProvider } from '@mimik/ui';
 import { LayoutDashboard, Search, Settings, Video } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { browser, i18n } from '#imports';
@@ -11,13 +11,10 @@ import { SESSION_KEY } from '@/core/guideme/session';
 import { closeSidebar } from '@/lib/browser-api/close-sidebar';
 import { localStorage } from '@/lib/browser-api/local-storage';
 import { sendMessage } from '@/lib/messaging';
-import { getVoiceStatus } from '@/lib/offscreen/get-voice-status';
 import { openGuideInFullview } from '@/lib/open-guide-in-fullview';
 import { connectToBackground } from '@/lib/port/connect-to-background';
-import type { PanelAiUpdate, PanelVoiceUpdate } from '@/lib/port/types';
 import { CaptureTabDialog } from '@/ui/shared/CaptureTabDialog';
 import { useLetterNotice } from '@/ui/shared/hooks/use-letter-notice';
-import { useUpdateNotice } from '@/ui/shared/hooks/use-update-notice';
 import { LetterDialog } from '@/ui/shared/LetterDialog';
 import { openDashboard } from '@/ui/shared/lib/open-dashboard';
 import { SettingsView } from '@/ui/shared/SettingsView';
@@ -38,14 +35,10 @@ type View =
 
 export function App() {
   const [isAlive, setIsAlive] = useState(false);
-  const updateNotice = useUpdateNotice();
   const letterNotice = useLetterNotice();
   const [view, setView] = useState<View>({ name: 'library' });
   const [search, setSearch] = useState('');
   const [pickingTab, setPickingTab] = useState(false);
-  const [voice, setVoice] = useState<PanelVoiceUpdate>({ type: 'VOICE_UPDATE', phase: 'idle' });
-  const [aiFailure, setAiFailure] = useState<PanelAiUpdate | null>(null);
-  const [voiceStarted, setVoiceStarted] = useState(false);
   const [paused, setPaused] = useState(false);
   const [pauseReason, setPauseReason] = useState<PauseReason | null>(null);
 
@@ -54,14 +47,6 @@ export function App() {
     const disconnect = connectToBackground({
       onConnect: () => {
         setIsAlive(true);
-        if (import.meta.env.BROWSER === 'firefox') return;
-        getVoiceStatus()
-          .then((status) => {
-            if (!status?.transcribing) return;
-            setVoiceStarted(true);
-            setVoice({ type: 'VOICE_UPDATE', phase: 'transcribing' });
-          })
-          .catch(() => undefined);
       },
       onDisconnect: () => setIsAlive(false),
       onStateUpdate: (update) => {
@@ -69,7 +54,6 @@ export function App() {
         const isPaused = update.state === CaptureState.PAUSED;
         setPaused(isPaused);
         setPauseReason(isPaused ? (update.pauseReason ?? null) : null);
-        if (live && !wasLive) setAiFailure(null);
         if (!live && wasLive) setView((prev) => (prev.name === 'recording' ? { name: 'library' } : prev));
         wasLive = live;
         if (live) {
@@ -79,11 +63,6 @@ export function App() {
           }
         }
       },
-      onVoiceUpdate: (update) => {
-        if (update.phase !== 'idle') setVoiceStarted(true);
-        setVoice(update);
-      },
-      onAiUpdate: setAiFailure,
     });
 
     return disconnect;
@@ -153,8 +132,6 @@ export function App() {
           guideId={view.guideId}
           onStop={handleStopRecording}
           onDiscard={handleDiscardRecording}
-          voice={voice}
-          aiFailure={aiFailure}
           paused={paused}
           pauseReason={pauseReason}
         />
@@ -252,7 +229,6 @@ export function App() {
         </div>
 
         <div className="flex-1 px-5 pt-5">
-          <UpdateNotice {...updateNotice} className="mb-4" />
           <LetterDialog {...letterNotice} />
 
           <div className="relative mb-5">
@@ -289,14 +265,6 @@ export function App() {
         onCancel={() => setPickingTab(false)}
         onStart={(tabId) => void handleStartInTab(tabId)}
       />
-      {import.meta.env.BROWSER !== 'firefox' && view.name !== 'recording' && (
-        <VoiceNotice
-          update={voice}
-          seenLive={voiceStarted}
-          onOpenSettings={() => setView({ name: 'settings' })}
-          placement="bottom"
-        />
-      )}
     </TooltipProvider>
   );
 }

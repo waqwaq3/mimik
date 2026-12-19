@@ -8,11 +8,9 @@ import { useEffect, useRef, useState } from 'react';
 import { browser, i18n } from '#imports';
 import { isRecordableUrl } from '@/capture/recordable-tabs';
 import { getActiveTab } from '@/lib/browser-api/get-active-tab';
-import { localStorage } from '@/lib/browser-api/local-storage';
 import { requestHostPermissions } from '@/lib/browser-api/request-host-permissions';
 import { sessionStorage } from '@/lib/browser-api/session-storage';
 import { sendMessage } from '@/lib/messaging';
-import { MicToggle } from '@/ui/sidepanel/MicToggle';
 import { closeCard } from './lib/close-card';
 import { postToPage } from './lib/post-to-page';
 import { startCardDrag } from './lib/start-card-drag';
@@ -28,12 +26,10 @@ export function PageCard() {
   const wasLive = useRef(false);
   const view = live && (isLive(live.state) ? live : { ...live, state: CaptureState.ARMED, step: null, starting });
   const [collapsed, setCollapsed] = useState(false);
-  const [voiceEnabled, setVoiceEnabled] = useState(false);
   const paused = view?.state === CaptureState.PAUSED;
 
   useEffect(() => {
     void sessionStorage.get('cardCollapsed').then((stored) => setCollapsed(stored.cardCollapsed === true));
-    void localStorage.get(['voiceEnabled']).then((stored) => setVoiceEnabled(stored.voiceEnabled === true));
   }, []);
 
   useEffect(() => {
@@ -77,16 +73,6 @@ export function PageCard() {
     <RecordingCard
       view={view}
       onCommand={(command) => void run(command).catch((error) => logger.error('card: command failed', command, error))}
-      mic={
-        import.meta.env.BROWSER !== 'firefox' && (
-          <MicToggle
-            enabled={voiceEnabled}
-            live={view?.narration !== null}
-            paused={paused}
-            onChange={setVoiceEnabled}
-          />
-        )
-      }
       tools={
         <RecordingIconButton
           label={i18n.t('recording.smartBlur')}

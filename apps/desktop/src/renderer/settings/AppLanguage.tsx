@@ -1,5 +1,5 @@
-import { AI_LANGUAGES } from '@mimik/core/capture/ai/prompts';
-import { i18n, localStorage } from '@mimik/core/env';
+import { i18n } from '@mimik/core/env';
+import { APP_LANGUAGES } from '@mimik/core/i18n/app-languages';
 import { LanguageLabel, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@mimik/ui';
 import { useEffect, useState } from 'react';
 import { REOPEN_SETTINGS } from './lib/reopen-settings';
@@ -8,12 +8,13 @@ export function AppLanguage() {
   const [chosen, setChosen] = useState('system');
 
   useEffect(() => {
-    localStorage.get(['appLanguage']).then(({ appLanguage }) => appLanguage && setChosen(appLanguage));
+    const stored = window.localStorage.getItem('appLanguage')?.replace(/^"|"$/g, '');
+    if (stored) setChosen(stored);
   }, []);
 
   const change = async (next: string) => {
     setChosen(next);
-    await localStorage.set({ appLanguage: next });
+    window.localStorage.setItem('appLanguage', JSON.stringify(next));
     sessionStorage.setItem(REOPEN_SETTINGS, 'general');
     window.mimik.relocalise();
   };
@@ -25,7 +26,7 @@ export function AppLanguage() {
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="system">{i18n.t('desktop.languageSystem')}</SelectItem>
-        {AI_LANGUAGES.map((language) => (
+        {APP_LANGUAGES.map((language) => (
           <SelectItem key={language.code} value={language.code}>
             <LanguageLabel language={language} />
           </SelectItem>

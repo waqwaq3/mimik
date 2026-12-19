@@ -33,7 +33,6 @@ describe('normaliseExportOptions', () => {
       gifQuality: DEFAULT_EXPORT_OPTIONS.gifQuality,
       bundleStripInputs: DEFAULT_EXPORT_OPTIONS.bundleStripInputs,
       bundleUrls: DEFAULT_EXPORT_OPTIONS.bundleUrls,
-      voiceover: DEFAULT_EXPORT_OPTIONS.voiceover,
     });
   });
 
@@ -84,13 +83,9 @@ describe('export option persistence', () => {
     expect(await loadExportOptions()).toEqual(options);
   });
 
-  it('never brings voice-over back on from storage, since it costs money', async () => {
+  it('drops a stored voice-over flag from older versions', async () => {
     await fakeBrowser.storage.local.set({ exportOptions: { ...DEFAULT_EXPORT_OPTIONS, voiceover: true } });
-    expect((await loadExportOptions()).voiceover).toBe(false);
-
-    await saveExportOptions({ ...DEFAULT_EXPORT_OPTIONS, voiceover: true });
-    const stored = await fakeBrowser.storage.local.get('exportOptions');
-    expect((stored.exportOptions as { voiceover: boolean }).voiceover).toBe(false);
+    expect(await loadExportOptions()).toEqual(DEFAULT_EXPORT_OPTIONS);
   });
 
   it('survives a corrupted stored value', async () => {

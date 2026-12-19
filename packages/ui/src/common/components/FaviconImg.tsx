@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { appIcons } from '../../env';
 import { getDomainInitial } from '../lib/domain-initial';
-import { getFaviconUrl } from '../lib/favicon-url';
 
 interface FaviconImgProps {
   domain: string;
@@ -13,11 +12,7 @@ interface FaviconImgProps {
 
 export function FaviconImg({ domain, size = 20, className = '', letterOnly = false, appId }: FaviconImgProps) {
   const [failedSrc, setFailedSrc] = useState('');
-  const src = letterOnly
-    ? (appId && appIcons.url(appId)) || ''
-    : domain
-      ? getFaviconUrl(domain, size > 32 ? 64 : 32)
-      : '';
+  const src = letterOnly ? (appId && appIcons.url(appId)) || '' : '';
 
   if (!src || failedSrc === src) {
     const { letter, gradient } = getDomainInitial(domain || '?');

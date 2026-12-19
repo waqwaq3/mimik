@@ -4,7 +4,6 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { MascotIcon } from '../../common/components/MascotIcon';
 import { CaptureDemo } from './CaptureDemo';
 import { OnboardingCard } from './OnboardingCard';
-import { StarCard } from './StarCard';
 import { StepNav } from './StepNav';
 
 const STEPS = [
@@ -66,7 +65,6 @@ export function ReadyStep({ aside, onNext }: { aside: ReactNode; onNext: () => v
         </OnboardingCard>
         {aside}
       </div>
-      <StarCard />
       <StepNav onNext={onNext} />
     </>
   );

@@ -1,14 +1,6 @@
 import { join } from 'node:path';
-import type { AiFailureUpdate } from '@mimik/core/capture/ai/errors';
 import type { CaptureInsert } from '@mimik/core/capture/capture-insert';
-import type {
-  CardNarration,
-  CardPrint,
-  CardProgress,
-  CardShortcuts,
-  CardStep,
-  CardView,
-} from '@mimik/core/capture/card-view';
+import type { CardPrint, CardProgress, CardShortcuts, CardStep, CardView } from '@mimik/core/capture/card-view';
 import { CaptureState, type CaptureStateValue, type captureMachine } from '@mimik/core/capture/machine';
 import type { Rect } from '@mimik/core/rect';
 import { app, BrowserWindow, ipcMain, screen } from 'electron';
@@ -31,8 +23,6 @@ export type OverlayCommand =
   | 'mode:screen'
   | 'mode:area'
   | 'deleteStep'
-  | 'narration:start'
-  | 'narration:stop'
   | 'intro:done';
 
 export interface OverlayView extends CardView {
@@ -127,8 +117,6 @@ export class CaptureOverlay {
   private busy = false;
   private progress: CardProgress = { percent: 0, ms: 0 };
   private print: CardPrint = { src: null, aim: null };
-  private aiFailure: AiFailureUpdate | null = null;
-  private narration: CardNarration | null = null;
   private modeBeforeEdit: CaptureMode | null = null;
   private hiding: { shown: BrowserWindow[]; ready: Promise<unknown>; users: number } | null = null;
   private starting = false;
@@ -182,8 +170,6 @@ export class CaptureOverlay {
       print: this.print,
       starting: this.starting,
       shortcuts: this.options.shortcuts?.() ?? NO_SHORTCUTS,
-      aiFailure: this.aiFailure,
-      narration: this.narration,
     };
   }
 
@@ -207,16 +193,6 @@ export class CaptureOverlay {
 
   showStep(step: CardStep | null): void {
     this.step = step ? { ...step } : null;
-    this.broadcast();
-  }
-
-  setAiFailure(failure: AiFailureUpdate | null): void {
-    this.aiFailure = failure;
-    this.broadcast();
-  }
-
-  setNarration(narration: CardNarration | null): void {
-    this.narration = narration;
     this.broadcast();
   }
 
@@ -429,7 +405,6 @@ export class CaptureOverlay {
   reset(): void {
     this.introDone?.(false);
     this.starting = false;
-    this.narration = null;
     this.step = null;
     this.stopEditing();
     if (this.state === CaptureState.ARMED) this.capture.send({ type: 'DISARM' });
@@ -481,10 +456,6 @@ export class CaptureOverlay {
       if (!this.busy) this.onCommand(command);
       return;
     }
-    if (command === 'narration:start' || command === 'narration:stop') {
-      this.onCommand(command);
-      return;
-    }
     if (command === 'disarm' || (command === 'stop' && state === CaptureState.ARMED)) {
       this.reset();
       this.onCommand('disarm');
@@ -496,7 +467,7 @@ export class CaptureOverlay {
       this.capture.send({
         type: 'PAUSE_CAPTURE',
         reason: area ? 'area' : 'manual',
-        narrationWasLive: this.narration !== null && !this.narration.reason,
+        narrationWasLive: false,
       });
       this.onCommand(command);
       if (area) this.edit();

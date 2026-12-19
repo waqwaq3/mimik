@@ -16,11 +16,10 @@ interface VideoStepPlayerProps {
   src: string;
   type: VideoMime;
   chapters: VideoChapter[];
-  narrated?: boolean;
 }
 
-export function VideoStepPlayer({ src, type, chapters, narrated = false }: VideoStepPlayerProps) {
-  const player = useVideoElement(narrated);
+export function VideoStepPlayer({ src, type, chapters }: VideoStepPlayerProps) {
+  const player = useVideoElement();
   const { time, duration, rate, paused, muted, fullscreen } = player;
   const index = activeIndex(chapters, time);
   const jump = (i: number) => chapters[i] && player.seek(chapters[i].start);
@@ -35,8 +34,8 @@ export function VideoStepPlayer({ src, type, chapters, narrated = false }: Video
           >
             <video
               ref={player.video}
-              autoPlay={!narrated}
-              muted={!narrated}
+              autoPlay
+              muted
               playsInline
               className="size-full object-contain"
               {...player.events}
@@ -113,9 +112,7 @@ export function VideoStepPlayer({ src, type, chapters, narrated = false }: Video
         </div>
       </div>
 
-      {chapters.length > 0 && (
-        <StepList chapters={chapters} index={index} narrated={narrated} playing={!paused} onJump={jump} />
-      )}
+      {chapters.length > 0 && <StepList chapters={chapters} index={index} onJump={jump} />}
     </div>
   );
 }
