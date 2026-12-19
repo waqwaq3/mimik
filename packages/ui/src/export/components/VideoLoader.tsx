@@ -26,7 +26,7 @@ export function VideoLoader({ progress, stepCount }: VideoLoaderProps) {
         }`}
         aria-hidden="true"
       >
-        <div className="absolute inset-y-0 left-0 flex items-center gap-1 px-1 animate-reel">
+        <div className="absolute inset-y-0 left-0 flex items-center gap-1 px-1">
           {FRAMES.map((frame) => (
             <span key={frame} className="relative block h-[22px] w-12 rounded-[3px] bg-violet-mid">
               <span className="absolute left-1.5 top-1.5 block h-2.5 w-5 rounded-sm bg-lavender/35" />
@@ -35,7 +35,7 @@ export function VideoLoader({ progress, stepCount }: VideoLoaderProps) {
         </div>
       </div>
 
-      <div className="flex min-h-12 flex-col items-center gap-1 animate-rise">
+      <div className="flex min-h-12 flex-col items-center gap-1">
         <p className="text-[15px] font-semibold text-foreground">{title}</p>
         <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{detail}</p>
       </div>

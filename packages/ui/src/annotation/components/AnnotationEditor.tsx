@@ -116,10 +116,6 @@ const TOOLBAR_TRIGGER =
 
 const TARGET_DASH = [8, 5];
 const TARGET_MARCH = [26, 10];
-const DASH_PERIOD = 13;
-const MARCH_PERIOD = 36;
-const TARGET_MARCH_CYCLES = 4;
-const PULSE_PERIOD_MS = 5200;
 
 const TARGET_SWEEP: [number, number, number][] = [
   [0, 0.35, 0.9],
@@ -168,7 +164,6 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
   const [textValue, setTextValue] = useState('');
   const [bitmap, setBitmap] = useState<ImageBitmap | null>(null);
   const [saving, setSaving] = useState(false);
-  const [pulse, setPulse] = useState(0);
   const [defaultTargetColor, setDefaultTargetColor] = useState(DEFAULT_TARGET_COLOR);
 
   const [fill] = useState('transparent');
@@ -306,17 +301,6 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
   }, []);
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let raf = 0;
-    const loop = (elapsed: number) => {
-      setPulse((elapsed % PULSE_PERIOD_MS) / PULSE_PERIOD_MS);
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-
-  useEffect(() => {
     if (!textEditor) return;
     const id = requestAnimationFrame(() => textInputRef.current?.focus());
     return () => cancelAnimationFrame(id);
@@ -332,7 +316,7 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
 
     for (const a of annotations) {
       if (a.type === 'target') {
-        const gradient = ctx.createConicGradient(pulse * Math.PI * 2, a.x + a.w / 2, a.y + a.h / 2);
+        const gradient = ctx.createConicGradient(0, a.x + a.w / 2, a.y + a.h / 2);
         for (const [stop, v, s] of TARGET_SWEEP) gradient.addColorStop(stop, shadeOf(a.color, v, s));
         ctx.save();
         ctx.strokeStyle = gradient;
@@ -340,7 +324,7 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
         ctx.shadowColor = a.color;
         ctx.shadowBlur = 14;
         ctx.setLineDash(a.border === 'dashed' ? TARGET_DASH : TARGET_MARCH);
-        ctx.lineDashOffset = -pulse * TARGET_MARCH_CYCLES * (a.border === 'dashed' ? DASH_PERIOD : MARCH_PERIOD);
+        ctx.lineDashOffset = 0;
         drawRoundedRect(ctx, a.x, a.y, a.w, a.h, TARGET_RADIUS);
         ctx.stroke();
         ctx.restore();
@@ -399,7 +383,7 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
       }
       ctx.restore();
     }
-  }, [annotations, gesture.draft, gesture.cropDraft, selectedId, bitmap, getScale, mode, viewport, pulse]);
+  }, [annotations, gesture.draft, gesture.cropDraft, selectedId, bitmap, getScale, mode, viewport]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);

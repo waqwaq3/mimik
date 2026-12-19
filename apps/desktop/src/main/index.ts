@@ -147,7 +147,7 @@ function showWindow(): void {
   mainWindow.focus();
 }
 
-const SPLASH_MIN_MS = 1500;
+const SPLASH_MIN_MS = 0;
 const SPLASH_MAX_WAIT_MS = 3000;
 let splash: BrowserWindow | null = null;
 let splashShownAt: number | null = null;
