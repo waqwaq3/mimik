@@ -73,9 +73,9 @@ const CALLOUT_PAD_Y = 4;
 const CALLOUT_BAR_W = 2;
 const CALLOUT_RADIUS = 2;
 
-const INK: [number, number, number] = [30, 27, 75];
-const MUTED: [number, number, number] = [107, 114, 128];
-const HAIR: [number, number, number] = [229, 231, 235];
+const INK: [number, number, number] = [26, 26, 26];
+const MUTED: [number, number, number] = [77, 77, 77];
+const HAIR: [number, number, number] = [217, 217, 217];
 const PAPER: [number, number, number] = [255, 255, 255];
 
 type Rgb = readonly [number, number, number];
