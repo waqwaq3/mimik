@@ -7,7 +7,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { resolveBookStackFetch } from './fetch-bridge';
 
-export function BookStackSettings({ onChange }: { onChange?: () => void }) {
+export function BookStackSettings({ onChange }: { onChange?: (patch?: Record<string, unknown>) => void }) {
   const [form, setForm] = useState<Settings>({ baseUrl: '', tokenId: '', tokenSecret: '' });
   const [status, setStatus] = useState<string>('');
   const [error, setError] = useState<string>('');
@@ -43,11 +43,7 @@ export function BookStackSettings({ onChange }: { onChange?: () => void }) {
   const field = (label: string, key: keyof Settings, props: Record<string, string> = {}) => (
     <label className="block">
       <span className="mb-1 block text-[11px] font-semibold text-foreground">{label}</span>
-      <Input
-        value={form[key]}
-        onChange={(event) => setForm({ ...form, [key]: event.target.value })}
-        {...props}
-      />
+      <Input value={form[key]} onChange={(event) => setForm({ ...form, [key]: event.target.value })} {...props} />
     </label>
   );
 
@@ -62,7 +58,13 @@ export function BookStackSettings({ onChange }: { onChange?: () => void }) {
           <Button size="sm" onClick={() => void save()}>
             {i18n.t('bookstack.save')}
           </Button>
-          <Button size="sm" variant="ghost" className="border border-border" disabled={testing} onClick={() => void test()}>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="border border-border"
+            disabled={testing}
+            onClick={() => void test()}
+          >
             {i18n.t('bookstack.test')}
           </Button>
         </div>

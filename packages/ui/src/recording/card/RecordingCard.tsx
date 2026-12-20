@@ -82,7 +82,8 @@ export function RecordingCard({
     }
     const setPercent = (percent: number, ms: number) => {
       if (!node || percent <= run.shownPercent) return;
-      node.style.transition = 'none'; void ms;
+      node.style.transition = 'none';
+      void ms;
       node.style.setProperty('--p', String(percent));
       run.shownPercent = percent;
     };

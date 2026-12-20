@@ -1,10 +1,10 @@
 import {
   type BookStackBook,
   type BookStackChapter,
-  type BookStackSettings as Settings,
   listBooks,
   listChapters,
   publishGuideToBookStack,
+  type BookStackSettings as Settings,
 } from '@mimik/core/bookstack/client';
 import { i18n, localStorage } from '@mimik/core/env';
 import type { Guide, Screenshot, Step } from '@mimik/core/guides/types';

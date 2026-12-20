@@ -450,10 +450,7 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('mimik:version', () => app.getVersion());
     ipcMain.handle(
       'mimik:bookstack:request',
-      async (
-        _event,
-        req: { url: string; method: string; headers: Record<string, string>; bodyBase64?: string },
-      ) => {
+      async (_event, req: { url: string; method: string; headers: Record<string, string>; bodyBase64?: string }) => {
         const url = new URL(req.url);
         if ((url.protocol !== 'http:' && url.protocol !== 'https:') || !url.pathname.includes('/api/')) {
           throw new Error('BookStack API以外の宛先には接続しません');

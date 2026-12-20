@@ -35,7 +35,15 @@ export function useGuideExport({ active, guide, steps, screenshots, options }: P
 
   const { cover, screenshots: withScreenshots, stepUrls, imageScale, stepDescriptions, toc } = options;
   const previewOptions = useMemo<ExportOptions>(
-    () => ({ ...DEFAULT_EXPORT_OPTIONS, cover, screenshots: withScreenshots, stepUrls, imageScale, stepDescriptions, toc }),
+    () => ({
+      ...DEFAULT_EXPORT_OPTIONS,
+      cover,
+      screenshots: withScreenshots,
+      stepUrls,
+      imageScale,
+      stepDescriptions,
+      toc,
+    }),
     [cover, withScreenshots, stepUrls, imageScale, stepDescriptions, toc],
   );
 

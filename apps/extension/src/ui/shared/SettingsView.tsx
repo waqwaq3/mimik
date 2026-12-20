@@ -74,7 +74,7 @@ export function SettingsView({ onBack, onHome, layout = 'column' }: SettingsView
     branding: (
       <>
         <BrandingSettings onChange={queue} />
-        <BookStackSettings onChange={queue} />
+        <BookStackSettings onChange={() => queue({})} />
       </>
     ),
     'smart-blur': (

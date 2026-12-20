@@ -124,11 +124,7 @@ async function listAll<T>(options: ClientOptions, path: string): Promise<T[]> {
   let offset = 0;
   for (;;) {
     const sep = path.includes('?') ? '&' : '?';
-    const page = await request<{ data: T[]; total: number }>(
-      options,
-      'GET',
-      `${path}${sep}count=500&offset=${offset}`,
-    );
+    const page = await request<{ data: T[]; total: number }>(options, 'GET', `${path}${sep}count=500&offset=${offset}`);
     items.push(...page.data);
     offset += page.data.length;
     if (page.data.length === 0 || offset >= page.total) return items;
@@ -150,11 +146,7 @@ export function listChapters(options: ClientOptions, bookId: number): Promise<Bo
 
 const placeholder = (stepId: string) => `<!-- mimik-screenshot:${stepId} -->`;
 
-export function buildBookStackMarkdown(
-  guide: Guide,
-  steps: Step[],
-  imageMarkdown: Map<string, string>,
-): string {
+export function buildBookStackMarkdown(guide: Guide, steps: Step[], imageMarkdown: Map<string, string>): string {
   const numbers = stepNumbers(steps);
   const lines: string[] = [];
   if (guide.description) lines.push(guide.description, '');
@@ -198,11 +190,7 @@ function multipartBody(
   const encoder = new TextEncoder();
   const chunks: Uint8Array[] = [];
   for (const [name, value] of Object.entries(fields)) {
-    chunks.push(
-      encoder.encode(
-        `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`,
-      ),
-    );
+    chunks.push(encoder.encode(`--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`));
   }
   chunks.push(
     encoder.encode(
@@ -307,6 +295,8 @@ export async function publishGuideToBookStack(args: {
     markdown: finalMarkdown,
   });
   slug = updated.slug || slug;
-  const pageUrl = args.bookSlug ? `${base}/books/${args.bookSlug}/page/${slug}` : `${base}/search?term=${encodeURIComponent(title)}`;
+  const pageUrl = args.bookSlug
+    ? `${base}/books/${args.bookSlug}/page/${slug}`
+    : `${base}/search?term=${encodeURIComponent(title)}`;
   return { pageId, pageUrl };
 }

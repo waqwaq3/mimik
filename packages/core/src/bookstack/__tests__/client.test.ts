@@ -21,7 +21,16 @@ const guide: Guide = {
 };
 
 const steps: Step[] = [
-  { id: 'h1', guideId: 'guide-1', index: 0, description: '準備', action: 'click', url: '', timestamp: 0, blockType: 'heading' },
+  {
+    id: 'h1',
+    guideId: 'guide-1',
+    index: 0,
+    description: '準備',
+    action: 'click',
+    url: '',
+    timestamp: 0,
+    blockType: 'heading',
+  },
   { id: 's1', guideId: 'guide-1', index: 1, description: 'ボタンを押す', action: 'click', url: '', timestamp: 0 },
 ];
 
@@ -62,7 +71,11 @@ describe('publishGuideToBookStack', () => {
       if (url.endsWith('/api/image-gallery')) {
         return {
           status: 200,
-          text: JSON.stringify({ id: 7, url: 'http://bookstack.local/uploads/7.png', content: { markdown: '![shot](http://bookstack.local/uploads/7.png)' } }),
+          text: JSON.stringify({
+            id: 7,
+            url: 'http://bookstack.local/uploads/7.png',
+            content: { markdown: '![shot](http://bookstack.local/uploads/7.png)' },
+          }),
         };
       }
       return { status: 200, text: JSON.stringify({ id: 42, slug: 'guide' }) };

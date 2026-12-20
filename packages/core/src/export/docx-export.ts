@@ -452,7 +452,9 @@ export async function exportGuideAsDOCX(
       new Paragraph({
         ...(opts.cover ? { pageBreakBefore: true } : {}),
         spacing: { after: 200 },
-        children: [new TextRun({ text: i18n.t('export.toc'), bold: true, color: INK, size: 32, font: DOCX_FONT_FAMILY })],
+        children: [
+          new TextRun({ text: i18n.t('export.toc'), bold: true, color: INK, size: 32, font: DOCX_FONT_FAMILY }),
+        ],
       }),
       new TableOfContents(i18n.t('export.toc'), { hyperlink: true, headingStyleRange: '1-2' }),
     );

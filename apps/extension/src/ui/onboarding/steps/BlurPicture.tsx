@@ -16,9 +16,7 @@ export function BlurPicture({ presets }: { presets: Record<PresetKey, boolean> }
       {(Object.keys(PRESET_LABELS) as PresetKey[]).map((key) => (
         <div key={key} className="flex items-center justify-between gap-1.5">
           <span className="text-muted-foreground">{SAMPLES[key].label}</span>
-          <span
-            className={`font-semibold text-foreground  ${presets[key] ? 'blur-[2.5px]' : ''}`}
-          >
+          <span className={`font-semibold text-foreground  ${presets[key] ? 'blur-[2.5px]' : ''}`}>
             {SAMPLES[key].value}
           </span>
         </div>

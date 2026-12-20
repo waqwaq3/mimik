@@ -46,9 +46,7 @@ export function CardPrinter({
             <img
               src={filmSrc ?? undefined}
               alt=""
-              className={`absolute inset-0 size-full object-cover ${
-                developing ? 'opacity-100' : 'opacity-0'
-              }`}
+              className={`absolute inset-0 size-full object-cover ${developing ? 'opacity-100' : 'opacity-0'}`}
             />
             <span
               id="aim"
