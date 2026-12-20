@@ -6,12 +6,12 @@ export function SplashScreen() {
     <main className="box-border flex h-full flex-col items-center justify-center gap-3.5 rounded-[14px] border border-lavender bg-[#f5f6fb]">
       <div
         id="mascot"
-        className="flex [&_svg>path:nth-of-type(4)]:origin-center [&_svg>path:nth-of-type(4)]: [&_svg>path:nth-of-type(4)]:[transform-box:fill-box]"
+        className="flex"
       >
         <MascotIcon size={116} />
       </div>
       <p id="wordmark" className="text-[22px] font-bold tracking-[-0.01em] text-foreground">
-        Mimik
+        手順書作成支援アプリ
       </p>
       <div
         id="meter"

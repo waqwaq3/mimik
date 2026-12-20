@@ -37,7 +37,7 @@ export function OnboardingFlow({ extraRows, extraStep, aside, onFinish }: Onboar
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="flex items-center gap-2 px-6 pt-5 text-[17px] font-bold">
         <MascotIcon size={32} />
-        Mimik
+        手順書作成支援アプリ
       </header>
       <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col justify-center gap-3.5 px-4 py-6">
         {steps[step]}
