@@ -30,9 +30,8 @@ import { logger } from '@/core/logger';
 import { resolveViewport } from '@/core/screenshot/geometry';
 import { renderScreenshot } from '@/core/screenshot/render';
 
-const DOCX_MAX_IMAGE_WIDTH = 520;
+const DOCX_MAX_IMAGE_WIDTH = 654; // full content width: 173mm @ 96dpi
 const DOCX_MAX_IMAGE_HEIGHT = 640; // px @ 96dpi, fits one page after margins
-const DOCX_STEP_INDENT = 900;
 const DOCX_FONT_FAMILY = { ascii: 'Yu Gothic', hAnsi: 'Yu Gothic', eastAsia: 'Yu Gothic', cs: 'Yu Gothic' };
 
 const MM = 56.7;
@@ -41,9 +40,6 @@ const px = (mm: number) => Math.round((mm / 25.4) * 96);
 
 const MARGIN_MM = 18.5;
 const CONTENT_MM = 210 - MARGIN_MM * 2;
-const NUM_COL_MM = 22;
-const COL_GAP_MM = 8;
-const TEXT_COL_MM = CONTENT_MM - NUM_COL_MM - COL_GAP_MM;
 const META_COL_MM = 43;
 const LOGO_MAX_W = px(34);
 const LOGO_MAX_H = px(15);
@@ -228,7 +224,7 @@ async function buildImageParagraph(
   try {
     const arrayBuffer = await blobToArrayBuffer(await renderScreenshot(screenshot, { format: 'image/png' }));
     const viewport = resolveViewport(screenshot);
-    const fitted = fitDocxImageSize(viewport.width, viewport.height, DOCX_STEP_INDENT / 2);
+    const fitted = fitDocxImageSize(viewport.width, viewport.height);
     const width = Math.max(1, Math.round(fitted.width * scale));
     const height = Math.max(1, Math.round(fitted.height * scale));
 
@@ -289,25 +285,27 @@ function buildCalloutTable(step: Step): Table {
   });
 }
 
-async function buildStepTable(
+async function buildStepParagraphs(
   step: Step,
   number: number,
   screenshot: Screenshot | undefined,
   brand: Branding,
   opts: ExportOptions,
-): Promise<Table> {
+): Promise<Paragraph[]> {
   const accent = bare(brand.accent);
   const stepNumber = String(number).padStart(2, '0');
   const stepCtx = opts.stepUrls ? stepContext(step, 64) : null;
 
-  const textChildren: Paragraph[] = [
+  const paragraphs: Paragraph[] = [
     new Paragraph({
-      spacing: { after: 140 },
+      border: { top: { style: BorderStyle.SINGLE, size: 6, color: INK, space: 4 } },
+      spacing: { before: 120, after: 140 },
       children: [
+        new TextRun({ text: `${stepNumber}  `, bold: true, color: accent, size: 24, font: DOCX_FONT_FAMILY }),
         new TextRun({ text: step.description, bold: true, color: INK, size: 22, font: DOCX_FONT_FAMILY }),
         ...(stepCtx
           ? [
-              new TextRun({ text: '   ·   ', color: MUTED, size: 18, font: DOCX_FONT_FAMILY }),
+              new TextRun({ text: '   \u00b7   ', color: MUTED, size: 18, font: DOCX_FONT_FAMILY }),
               stepCtx.href
                 ? new ExternalHyperlink({
                     link: stepCtx.href,
@@ -330,37 +328,10 @@ async function buildStepTable(
 
   if (screenshot) {
     const imageParagraph = await buildImageParagraph(screenshot, step.index, IMAGE_SCALE_FACTORS[opts.imageScale]);
-    if (imageParagraph) textChildren.push(imageParagraph);
+    if (imageParagraph) paragraphs.push(imageParagraph);
   }
 
-  return new Table({
-    width: { size: dxa(CONTENT_MM), type: WidthType.DXA },
-    layout: TableLayoutType.FIXED,
-    columnWidths: [dxa(NUM_COL_MM + COL_GAP_MM), dxa(TEXT_COL_MM)],
-    rows: [
-      new TableRow({
-        cantSplit: true,
-        children: [
-          plainCell(
-            [
-              new Paragraph({
-                children: [
-                  new TextRun({ text: stepNumber, bold: true, color: accent, size: 60, font: DOCX_FONT_FAMILY }),
-                ],
-              }),
-            ],
-            NUM_COL_MM + COL_GAP_MM,
-          ),
-          new TableCell({
-            borders: { ...NO_BORDERS, top: { style: BorderStyle.SINGLE, size: 6, color: INK } },
-            width: { size: dxa(TEXT_COL_MM), type: WidthType.DXA },
-            margins: { top: dxa(2), bottom: 0, left: 0, right: 0 },
-            children: textChildren,
-          }),
-        ],
-      }),
-    ],
-  });
+  return paragraphs;
 }
 
 function buildFooter(brand: Branding): Footer {
@@ -483,13 +454,13 @@ export async function exportGuideAsDOCX(
       continue;
     }
     children.push(
-      await buildStepTable(
+      ...(await buildStepParagraphs(
         step,
         numbers.get(step.id) ?? 0,
         opts.screenshots ? screenshots.get(step.id) : undefined,
         brand,
         opts,
-      ),
+      )),
     );
     children.push(new Paragraph({ spacing: { after: 300 }, children: [] }));
   }

@@ -50,7 +50,7 @@ export const DEFAULT_EXPORT_OPTIONS: ExportOptions = {
   cover: true,
   screenshots: true,
   stepUrls: true,
-  imageScale: 'medium',
+  imageScale: 'large',
   stepDescriptions: true,
   stepNumbers: false,
   resolution: '720p',

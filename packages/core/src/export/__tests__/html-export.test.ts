@@ -97,6 +97,15 @@ describe('exportGuideAsHTML screenshot embedding', () => {
   });
 });
 
+describe('exportGuideAsHTML full-width screenshots', () => {
+  it('spans the screenshot across the full content width by default', async () => {
+    const step = makeStep(0);
+    const html = await render([step], new Map([[step.id, makeScreenshot(step.id)]]));
+    expect(html).toContain('width:100%');
+    expect(html).not.toContain('22mm');
+  });
+});
+
 describe('exportGuideAsHTML font', () => {
   it('uses a Japanese system font stack and asks no one else for a font', async () => {
     const html = await render([makeStep(0)], new Map());

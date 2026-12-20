@@ -172,8 +172,8 @@ describe('fitDocxImageSize', () => {
 
   it('clamps wide screenshots to max width', () => {
     const { width, height } = fitDocxImageSize(1040, 600);
-    expect(width).toBe(520);
-    expect(height).toBe(300);
+    expect(width).toBe(654);
+    expect(height).toBe(377);
   });
 
   it('clamps tall screenshots so they fit one page', () => {
@@ -184,7 +184,7 @@ describe('fitDocxImageSize', () => {
 
   it('accounts for left indent when clamping width', () => {
     const { width, height } = fitDocxImageSize(800, 600, 900);
-    expect(width).toBe(475);
-    expect(height).toBe(356);
+    expect(width).toBe(609);
+    expect(height).toBe(457);
   });
 });

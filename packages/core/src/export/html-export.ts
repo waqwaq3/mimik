@@ -108,14 +108,14 @@ export async function exportGuideAsHTML(
         : `<span style="font-size:14px;font-weight:400;color:${accent};">${escapeHtml(ctx.label)}</span>`;
 
     stepSections.push(`
-      <section data-step="${number}" style="display:flex;gap:8mm;margin-bottom:13mm;">
-        <div style="flex:0 0 22mm;font-size:34px;font-weight:700;color:${accent};line-height:.9;">${stepNumber}</div>
-        <div style="flex:1;min-width:0;border-top:1px solid #1A1A1A;padding-top:6px;">
-          <p style="margin:0;font-size:18px;font-weight:700;line-height:1.5;color:#1A1A1A;overflow-wrap:anywhere;">${titleHtml(step)}${
+      <section data-step="${number}" id="step-${number}" style="margin-bottom:13mm;">
+        <div style="display:flex;gap:4mm;align-items:baseline;border-top:1px solid #1A1A1A;padding-top:6px;">
+          <div style="flex:0 0 auto;font-size:20px;font-weight:700;color:${accent};line-height:1.2;">${stepNumber}</div>
+          <p style="flex:1;min-width:0;margin:0;font-size:18px;font-weight:700;line-height:1.5;color:#1A1A1A;overflow-wrap:anywhere;">${titleHtml(step)}${
             urlHtml ? `<span style="color:#4D4D4D;font-weight:400;"> &nbsp;·&nbsp; </span>${urlHtml}` : ''
           }</p>
-          ${imgHtml}
         </div>
+        ${imgHtml}
       </section>`);
   }
 

@@ -34,8 +34,8 @@ const PAGE_W = 210;
 const PAGE_H = 297;
 const MARGIN = PAGE_MARGIN_MM;
 const CONTENT_W = PAGE_W - MARGIN * 2;
-const NUM_COL = 22;
-const COL_GAP = 8;
+const NUM_COL = 12;
+const COL_GAP = 4;
 const TEXT_COL = CONTENT_W - NUM_COL - COL_GAP;
 const TEXT_X = MARGIN + NUM_COL + COL_GAP;
 const RIGHT = PAGE_W - MARGIN;
@@ -195,7 +195,7 @@ export async function exportGuideAsPDF(
   const logo = brand.logo ? fitLogo(brand.logo, LOGO_MAX_W, LOGO_MAX_H) : null;
   const headLogo = !opts.cover && brand.logo ? fitLogo(brand.logo, HEAD_LOGO_W, HEAD_LOGO_H) : null;
   const headRight = headLogo ? RIGHT - headLogo.width - 4 : RIGHT;
-  const imgWidth = TEXT_COL * IMAGE_SCALE_FACTORS[opts.imageScale];
+  const imgWidth = CONTENT_W * IMAGE_SCALE_FACTORS[opts.imageScale];
   const frameRatio = dominantRatio(screenshots);
   if (opts.cover) {
     doc.setFontSize(8);
@@ -339,10 +339,10 @@ export async function exportGuideAsPDF(
     }
     pageSteps[pageSteps.length - 1]!.push(numbers.get(step.id) ?? 0);
 
-    doc.setFontSize(30);
+    doc.setFontSize(16);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(...accent);
-    doc.text(stepNum, MARGIN, sy + 8);
+    doc.text(stepNum, MARGIN, sy + 6);
 
     doc.setDrawColor(...INK);
     doc.setLineWidth(0.3);
@@ -382,9 +382,9 @@ export async function exportGuideAsPDF(
 
     let iy = uy + 4;
     if (imgDataUrl) {
-      doc.addImage(imgDataUrl, 'JPEG', TEXT_X + img.x, iy + img.y, img.width, img.height);
+      doc.addImage(imgDataUrl, 'JPEG', MARGIN + img.x, iy + img.y, img.width, img.height);
       const altText = screenshot?.edits?.alt || i18n.t('export.stepLabel', [stepNum]);
-      doc.text(doc.splitTextToSize(altText, frame.width), TEXT_X, iy + 4, { renderingMode: 'invisible' });
+      doc.text(doc.splitTextToSize(altText, frame.width), MARGIN, iy + 4, { renderingMode: 'invisible' });
       iy += frame.height;
     }
     sy = iy + STEP_GAP;
