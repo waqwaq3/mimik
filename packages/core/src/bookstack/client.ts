@@ -176,9 +176,7 @@ export function buildBookStackMarkdown(guide: Guide, steps: Step[], imageMarkdow
     if (image) {
       const match = image.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
       lines.push(
-        match
-          ? `<img src="${match[2]}" alt="${match[1]}" style="border: 2px solid #4D4D4D; max-width: 100%;">`
-          : image,
+        match ? `<img src="${match[2]}" alt="${match[1]}" style="border: 2px solid #4D4D4D; max-width: 100%;">` : image,
         '',
       );
     }
