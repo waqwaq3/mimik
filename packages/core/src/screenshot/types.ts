@@ -3,7 +3,7 @@ import type { ScreenshotBounds } from '@/core/guides/types';
 export type TargetBorder = 'dashed' | 'solid';
 
 export const TARGET_COLORS = [
-  '#4F46E5',
+  '#FF006E',
   '#F43F5E',
   '#EC4899',
   '#A855F7',
@@ -13,7 +13,12 @@ export const TARGET_COLORS = [
   '#EAB308',
 ] as const;
 
-export const DEFAULT_TARGET_COLOR = '#4F46E5';
+export const DEFAULT_TARGET_COLOR = '#FF006E';
+
+export function resolveTargetColor(stored: unknown): string {
+  if (typeof stored !== 'string' || !stored) return DEFAULT_TARGET_COLOR;
+  return stored.toUpperCase() === '#4F46E5' ? DEFAULT_TARGET_COLOR : stored;
+}
 
 export interface ClickTarget extends ScreenshotBounds {
   border: TargetBorder;

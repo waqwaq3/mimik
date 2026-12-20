@@ -6,7 +6,7 @@ import {
   defaultFooterLine,
   makeBrandLogo,
 } from '@mimik/core/export/branding';
-import { DEFAULT_TARGET_COLOR } from '@mimik/core/screenshot/types';
+import { DEFAULT_TARGET_COLOR, resolveTargetColor } from '@mimik/core/screenshot/types';
 import { useEffect, useState } from 'react';
 
 const BRANDING_KEYS = ['targetColor', 'brandColor', 'brandLogo', 'brandFooter', 'brandAttribution'] as const;
@@ -34,7 +34,7 @@ export function useBrandingSettings(onDirty?: (patch: Record<string, unknown>) =
 
   useEffect(() => {
     localStorage.get(BRANDING_KEYS).then((stored) => {
-      if (stored.targetColor) setColor(stored.targetColor);
+      setColor(resolveTargetColor(stored.targetColor));
       const brand = brandColorFrom(stored);
       setBrand(brand);
       if (stored.brandColor === undefined) void localStorage.set({ brandColor: brand });

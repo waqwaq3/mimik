@@ -35,6 +35,7 @@ import {
   MAX_LINE_HEIGHT,
   MIN_FONT_SIZE,
   MIN_LINE_HEIGHT,
+  resolveTargetColor,
 } from '@mimik/core/screenshot/types';
 import {
   ArrowUpRight,
@@ -102,8 +103,8 @@ type DragState =
   | { mode: 'cropMove'; rect: ScreenshotBounds; lastX: number; lastY: number }
   | { mode: 'draw'; start: { x: number; y: number }; shape: Annotation };
 
-const COLORS = ['#4F46E5', '#DC2626', '#059669', '#F59E0B', '#1E1B4B'];
-const SELECTION_COLOR = '#4F46E5';
+const COLORS = ['#FF006E', '#DC2626', '#059669', '#F59E0B', '#1E1B4B'];
+const SELECTION_COLOR = '#FF006E';
 const BRACKET_ARM = 26;
 const BRACKET_THICKNESS = 4;
 const MIN_SHAPE_SIZE = 6;
@@ -296,7 +297,7 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
 
   useEffect(() => {
     localStorage.get(['targetColor']).then((result) => {
-      if (result.targetColor) setDefaultTargetColor(result.targetColor as string);
+      setDefaultTargetColor(resolveTargetColor(result.targetColor));
     });
   }, []);
 

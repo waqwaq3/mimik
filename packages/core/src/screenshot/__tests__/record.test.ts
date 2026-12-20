@@ -35,7 +35,7 @@ describe('screenshotForElement', () => {
       width: 200,
       height: 80,
       border: 'dashed',
-      color: '#4F46E5',
+      color: '#FF006E',
     });
   });
 

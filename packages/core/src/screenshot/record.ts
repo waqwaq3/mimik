@@ -1,5 +1,5 @@
 import type { ElementMeta, ScreenshotBounds, StoredScreenshot } from '@/core/guides/types';
-import { DEFAULT_TARGET_COLOR, type ScreenshotEdits } from '@/core/screenshot/types';
+import { resolveTargetColor, type ScreenshotEdits } from '@/core/screenshot/types';
 
 type ZoomMode = 'element' | 'click' | 'none';
 
@@ -76,7 +76,7 @@ export function screenshotForElement(bytes: ScreenshotBytes, meta: ElementMeta):
         width: meta.rect.width * ratio,
         height: meta.rect.height * ratio,
         border: 'dashed',
-        color: targetColor || DEFAULT_TARGET_COLOR,
+        color: resolveTargetColor(targetColor),
       },
     },
   };
