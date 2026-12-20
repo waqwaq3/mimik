@@ -762,6 +762,7 @@ steps:
   pressKey: "「$2」で$1キーを押す"
   toggleCheckbox: "「$1」を切り替え"
   select: "「$1」を選択"
+  selectCell: "セル「$1」を選択"
   enter: "「$1」をクリック"
   toggleSwitch: "「$1」を切り替え"
   clickLink: "リンク「$1」をクリック"

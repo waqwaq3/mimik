@@ -30,7 +30,10 @@ export async function loadNative(): Promise<Addon | null> {
   if (addon === undefined) {
     try {
       addon = (await import('@mimik/capture-native')) as unknown as Addon;
-    } catch {
+    } catch (error) {
+      process.stderr.write(
+        `手順書作成支援アプリ: アクセシビリティ用ネイティブモジュールを読み込めませんでした。ボタン名やセル番地の自動取得は無効になります。開発実行時は packages/capture-native のビルド（Rustツールチェーンが必要）か、インストーラー版の利用が必要です。 (${error instanceof Error ? error.message : String(error)})\n`,
+      );
       addon = null;
     }
   }

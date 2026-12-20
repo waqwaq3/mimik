@@ -12,6 +12,9 @@ const ROLE_TRAITS: Record<string, readonly RoleTrait[]> = {
   radio: ['pickedFrom', 'namesItsHolder'],
   option: ['pickedFrom'],
   menuitem: ['pickedFrom'],
+  dataitem: ['pickedFrom'],
+  gridcell: ['pickedFrom'],
+  cell: ['pickedFrom'],
   button: ['namesItsHolder'],
   checkbox: ['namesItsHolder'],
   link: ['namesItsHolder'],
@@ -27,6 +30,8 @@ const NAME_LIMIT = 200;
 const VALUE_LIMIT = 80;
 const INVISIBLE = /[\p{Cf}\uFFFC\uFFFD]/gu;
 const DIGITS_ONLY = /^\d+$/;
+const CELL_ADDRESS = /^[A-Z]{1,3}\d{1,7}$/;
+const CELL_ROLES = new Set(['dataitem', 'gridcell', 'cell']);
 
 function hasTrait(role: string | null | undefined, trait: RoleTrait): boolean {
   return ROLE_TRAITS[role ?? '']?.includes(trait) ?? false;
@@ -42,7 +47,7 @@ function nameCandidates(meta: ElementMeta): NameCandidate[] {
   const role = meta.role;
   const shown = tidy(meta.textContent?.slice(0, VALUE_LIMIT));
   const shownIsLabel = !hasTrait(role, 'typedInto') && !(hasTrait(role, 'endsTheSearch') && DIGITS_ONLY.test(shown));
-  const ownName = isIdentifier(meta.name) ? null : meta.name;
+  const ownName = isIdentifier(meta.name) && !CELL_ADDRESS.test((meta.name ?? '').trim()) ? null : meta.name;
   const found: NameCandidate[] = [
     meta.ariaLabel,
     meta.label,
@@ -92,6 +97,7 @@ export function buildFallbackDescription(action: string, meta: ElementMeta, type
       if (meta.tag === 'input' && meta.inputType === 'radio') return i18n.t('steps.select', [name]);
       if (meta.role === 'switch') return i18n.t('steps.toggleSwitch', [name]);
       if (meta.role === 'checkbox') return i18n.t('steps.toggleCheckbox', [name]);
+      if (CELL_ROLES.has(meta.role ?? '') || CELL_ADDRESS.test(name)) return i18n.t('steps.selectCell', [name]);
       if (hasTrait(meta.role, 'pickedFrom')) return i18n.t('steps.select', [name]);
       if (hasTrait(meta.role, 'typedInto')) return i18n.t('steps.enter', [name]);
       if (meta.href) return i18n.t('steps.clickLink', [name]);

@@ -48,6 +48,21 @@ describe('buildFallbackDescription', () => {
     expect(result).toBe('steps.select[Option A]');
   });
 
+  it('names a desktop button from its accessibility name', () => {
+    const result = buildFallbackDescription('click', makeMeta({ role: 'button', ariaLabel: '保存' }));
+    expect(result).toBe('steps.click[保存]');
+  });
+
+  it('names an Excel cell by its address', () => {
+    const result = buildFallbackDescription('click', makeMeta({ role: 'dataitem', ariaLabel: 'B5' }));
+    expect(result).toBe('steps.selectCell[B5]');
+  });
+
+  it('keeps a cell address that arrives as the element name', () => {
+    const result = buildFallbackDescription('click', makeMeta({ role: 'gridcell', name: 'C12' }));
+    expect(result).toBe('steps.selectCell[C12]');
+  });
+
   it('generates switch toggle for role=switch', () => {
     const result = buildFallbackDescription('click', makeMeta({ role: 'switch', ariaLabel: 'Dark mode' }));
     expect(result).toBe('steps.toggleSwitch[Dark mode]');
