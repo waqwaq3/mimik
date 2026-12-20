@@ -82,6 +82,8 @@ export interface Settings {
   recordKeys: boolean;
   recordTyping: boolean;
   recordingCard: boolean;
+  bookstack: { baseUrl: string; tokenId: string; tokenSecret: string } | null;
+  bookstackPages: Record<string, number>;
 }
 
 export type SettingsKey = keyof Settings;

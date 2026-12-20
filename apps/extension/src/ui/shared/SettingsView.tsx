@@ -2,6 +2,7 @@ import { PRESET_LABELS, type PresetKey } from '@mimik/core/blur/patterns';
 import { i18n } from '@mimik/core/env';
 import {
   AppearanceSettings,
+  BookStackSettings,
   BrandingSettings,
   MascotIcon,
   SavedBadge,
@@ -70,7 +71,12 @@ export function SettingsView({ onBack, onHome, layout = 'column' }: SettingsView
   const savedBadge = <SavedBadge saved={saved} />;
 
   const sections: Record<SettingsSection, ReactNode> = {
-    branding: <BrandingSettings onChange={queue} />,
+    branding: (
+      <>
+        <BrandingSettings onChange={queue} />
+        <BookStackSettings onChange={queue} />
+      </>
+    ),
     'smart-blur': (
       <SettingsCard icon={EyeOff} title={i18n.t('settings.smartBlur')} className="space-y-1 [&>*:first-child]:mb-2">
         {(Object.keys(PRESET_LABELS) as PresetKey[]).map((key, i, arr) => (

@@ -58,6 +58,14 @@ const api = {
       ipcRenderer.on('mimik:app:fileOpened', () => handler());
     },
   },
+  bookstack: {
+    request: (req: {
+      url: string;
+      method: string;
+      headers: Record<string, string>;
+      bodyBase64?: string;
+    }): Promise<{ status: number; text: string }> => ipcRenderer.invoke('mimik:bookstack:request', req),
+  },
   openAtLogin: {
     get: (): Promise<boolean> => ipcRenderer.invoke('mimik:openAtLogin:get'),
     set: (enabled: boolean): Promise<boolean> => ipcRenderer.invoke('mimik:openAtLogin:set', enabled),

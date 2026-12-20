@@ -1,5 +1,5 @@
 import { i18n } from '@mimik/core/env';
-import { AppearanceSettings, Switch } from '@mimik/ui';
+import { AppearanceSettings, BookStackSettings, Switch } from '@mimik/ui';
 import { Power } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Card } from './Card';
@@ -17,6 +17,7 @@ export function GeneralSettings({ onSaved }: { onSaved: () => void }) {
   return (
     <>
       <AppearanceSettings />
+      <BookStackSettings onChange={onSaved} />
 
       <Card icon={Power} title={i18n.t('desktop.cardStartup')}>
         <Row label={i18n.t('desktop.startAtLogin')} hint={i18n.t(LOGIN_HINT)}>

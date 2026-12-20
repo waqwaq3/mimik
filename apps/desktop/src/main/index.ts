@@ -6,7 +6,7 @@ import type { CardStep } from '@mimik/core/capture/card-view';
 import { isLive } from '@mimik/core/capture/is-live';
 import { CaptureState, captureMachine } from '@mimik/core/capture/machine';
 import { shortcutLabel } from '@mimik/core/capture/shortcut-label';
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, protocol, screen, Tray } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, protocol, screen, Tray } from 'electron';
 import { createActor } from 'xstate';
 import { APP_ICON_SCHEME, registerAppIconProtocol } from './app-icon';
 import { ask } from './ask';
@@ -427,6 +427,9 @@ app.on('open-file', (event, path) => {
   openBundle(path);
 });
 
+// 表示名を「手順書作成支援アプリ」に変えても、既存ガイドのある userData（旧名 Mimik）を引き継ぐ
+app.setPath('userData', join(app.getPath('appData'), 'Mimik'));
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -445,6 +448,24 @@ if (!app.requestSingleInstanceLock()) {
       return opensAtLogin();
     });
     ipcMain.handle('mimik:version', () => app.getVersion());
+    ipcMain.handle(
+      'mimik:bookstack:request',
+      async (
+        _event,
+        req: { url: string; method: string; headers: Record<string, string>; bodyBase64?: string },
+      ) => {
+        const url = new URL(req.url);
+        if ((url.protocol !== 'http:' && url.protocol !== 'https:') || !url.pathname.includes('/api/')) {
+          throw new Error('BookStack API以外の宛先には接続しません');
+        }
+        const response = await net.fetch(req.url, {
+          method: req.method,
+          headers: req.headers,
+          body: req.bodyBase64 ? Buffer.from(req.bodyBase64, 'base64') : undefined,
+        });
+        return { status: response.status, text: await response.text() };
+      },
+    );
     ipcMain.handle('mimik:app:takeOpenedFile', async () => {
       const path = openedFile;
       openedFile = null;

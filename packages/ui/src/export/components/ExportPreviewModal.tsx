@@ -15,6 +15,7 @@ import { actionSteps } from '@mimik/core/guides/blocks';
 import type { Guide, Screenshot, Step } from '@mimik/core/guides/types';
 import { FileCode, FileDown, FileImage, FileText, Loader2, Package, TriangleAlert, Video } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { BookStackPublish } from '../../bookstack/BookStackPublish';
 import { Switch } from '../../common/components/Switch';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
@@ -262,6 +263,7 @@ export function ExportPreviewModal({ open, onOpenChange, guide, steps, screensho
                   </Button>
                 );
               })}
+              <BookStackPublish guide={guide} steps={steps} screenshots={screenshots} />
             </div>
           </div>
 
