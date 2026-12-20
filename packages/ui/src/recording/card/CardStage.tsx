@@ -40,7 +40,7 @@ export function CardStage({
   const title = step?.title ?? ' ';
   const split = splitAtShortcut(title, step?.action);
   const away = capturing ? 'invisible' : '';
-  const arrive = arrived ? '' : '';
+  const arrive = arrived ? 'animate-[arrive_0.26s_ease-out_both]' : '';
   const meta =
     [step ? i18n.t('export.stepLabel', [String(step.number)]) : '', step?.app ?? ''].filter(Boolean).join(' · ') || ' ';
 
