@@ -21,6 +21,7 @@ import type { KeyAction } from '../capture/input-hook';
 import {
   clickAction,
   DesktopRecorder,
+  frameChoice,
   frameFor,
   isBoundShortcut,
   isRepeatClick,
@@ -29,6 +30,7 @@ import {
   shouldCapture,
   typedTextFor,
 } from '../capture/recorder';
+import { cropRect } from '../capture/screenshot';
 import {
   DEFAULT_CAPTURE_SETTINGS,
   MAX_TYPING_DEBOUNCE_MS,
@@ -128,6 +130,43 @@ describe('clicks', () => {
     expect(frameFor('window', inside, region, elsewhere)).toEqual(DISPLAY);
     expect(frameFor('window', inside, region, null)).toEqual(DISPLAY);
     expect(frameFor('area', outside, region, window)).toEqual(region);
+  });
+
+  it('reports why window mode falls back to the whole display', () => {
+    const window = { x: 100, y: 100, width: 400, height: 300 };
+    expect(frameChoice('window', inside, region, window)).toEqual({ frame: window, fallback: null });
+    expect(frameChoice('window', inside, region, null)).toEqual({ frame: DISPLAY, fallback: 'no-window' });
+    expect(frameChoice('window', { x: 1500, y: 900 }, region, window)).toEqual({
+      frame: DISPLAY,
+      fallback: 'outside-window',
+    });
+    expect(frameChoice('area', outside, region, null)).toEqual({ frame: region, fallback: null });
+  });
+
+  it('crops an area in physical pixels at any display scale', () => {
+    const area = { x: 100, y: 80, width: 400, height: 300 };
+    for (const scale of [1, 1.25, 1.5, 2]) {
+      const frame = { width: DISPLAY.width * scale, height: DISPLAY.height * scale };
+      expect(cropRect(area, DISPLAY, frame, scale)).toEqual({
+        x: 100 * scale,
+        y: 80 * scale,
+        width: 400 * scale,
+        height: 300 * scale,
+        scale,
+      });
+    }
+  });
+
+  it('crops relative to a secondary display offset', () => {
+    const display = { x: 1920, y: -200, width: 1280, height: 720 };
+    const area = { x: 2020, y: -120, width: 640, height: 360 };
+    expect(cropRect(area, display, { width: 1920, height: 1080 }, 1.5)).toEqual({
+      x: 150,
+      y: 120,
+      width: 960,
+      height: 540,
+      scale: 1.5,
+    });
   });
 
   it('widens a window frame to the menus open over its edge', () => {

@@ -1,4 +1,5 @@
 import type { HookEvent } from '@mimik/capture-native';
+import { screen } from 'electron';
 import { loadNative } from './native';
 
 export interface PointerAction {
@@ -30,6 +31,15 @@ const macTap: { started: boolean; listener: ((action: InputAction) => void) | nu
   started: false,
   listener: null,
 };
+
+export function hookPoint(point: { x: number; y: number }): { x: number; y: number } {
+  if (process.platform !== 'win32' || typeof screen.screenToDipPoint !== 'function') return point;
+  try {
+    return screen.screenToDipPoint(point);
+  } catch {
+    return point;
+  }
+}
 
 function fromTap(event: HookEvent): InputAction {
   const at = Date.now();
@@ -92,11 +102,12 @@ export class InputHook {
       this.hook = uIOhook;
 
       uIOhook.on('mousedown', (event) => {
+        const point = hookPoint({ x: event.x, y: event.y });
         onAction({
           kind: 'click',
           button: Number(event.button ?? 1),
-          x: event.x,
-          y: event.y,
+          x: point.x,
+          y: point.y,
           clicks: event.clicks ?? 1,
           at: Date.now(),
         });
