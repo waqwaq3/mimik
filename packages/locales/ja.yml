@@ -623,6 +623,8 @@ exportPreview:
   title: "エクスポートのプレビュー"
   cover: "表紙"
   coverHint: "タイトルと詳細を載せた表紙ページを先頭に追加"
+  toc: "目次"
+  tocHint: "冒頭に見出しとステップの一覧を追加"
   screenshots: "スクリーンショット"
   screenshotsHint: "オフにすると、テキストのみのコンパクトなドキュメントになります。"
   stepUrls: "ステップのリンク"

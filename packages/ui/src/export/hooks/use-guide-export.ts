@@ -33,10 +33,10 @@ export function useGuideExport({ active, guide, steps, screenshots, options }: P
   const [progress, setProgress] = useState(0);
   const abort = useRef<AbortController | null>(null);
 
-  const { cover, screenshots: withScreenshots, stepUrls, imageScale, stepDescriptions } = options;
+  const { cover, screenshots: withScreenshots, stepUrls, imageScale, stepDescriptions, toc } = options;
   const previewOptions = useMemo<ExportOptions>(
-    () => ({ ...DEFAULT_EXPORT_OPTIONS, cover, screenshots: withScreenshots, stepUrls, imageScale, stepDescriptions }),
-    [cover, withScreenshots, stepUrls, imageScale, stepDescriptions],
+    () => ({ ...DEFAULT_EXPORT_OPTIONS, cover, screenshots: withScreenshots, stepUrls, imageScale, stepDescriptions, toc }),
+    [cover, withScreenshots, stepUrls, imageScale, stepDescriptions, toc],
   );
 
   useEffect(() => {

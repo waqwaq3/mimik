@@ -65,6 +65,7 @@ export function ExportPreviewModal({ open, onOpenChange, guide, steps, screensho
       hint: i18n.t('exportPreview.stepDescriptionsHint'),
     },
     { key: 'stepNumbers', label: i18n.t('exportPreview.stepNumbers'), hint: i18n.t('exportPreview.stepNumbersHint') },
+    { key: 'toc', label: i18n.t('exportPreview.toc'), hint: i18n.t('exportPreview.tocHint') },
   ];
 
   const modes: Array<{ key: PreviewMode; icon: typeof FileText; label: string }> = [
