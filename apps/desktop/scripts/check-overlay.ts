@@ -60,6 +60,9 @@ app.whenReady().then(async () => {
     if (state === CaptureState.PAUSED) capture.send({ type: 'RESUME_CAPTURE' });
   };
   const pause = () => capture.send({ type: 'PAUSE_CAPTURE', reason: 'manual' });
+  const stored: Rect = { x: 120, y: 90, width: 640, height: 400 };
+  const written = saveRegion(stored);
+  const read = loadRegion();
   const overlay: CaptureOverlay = new CaptureOverlay(
     capture,
     (command) => {
@@ -73,9 +76,6 @@ app.whenReady().then(async () => {
     },
   );
 
-  const stored: Rect = { x: 120, y: 90, width: 640, height: 400 };
-  const written = saveRegion(stored);
-  const read = loadRegion();
   check(
     'region persists',
     read.x === written.x && read.y === written.y && read.width === written.width && read.height === written.height,
@@ -152,7 +152,7 @@ app.whenReady().then(async () => {
     intro !== null &&
       !commands.includes('start') &&
       overlay.state === CaptureState.ARMED &&
-      startCard.label === 'Starting…' &&
+      startCard.label === '開始中…' &&
       startCard.start === true &&
       introBounds?.width === overlay.region.width &&
       introBounds?.height === overlay.region.height,
@@ -204,7 +204,7 @@ app.whenReady().then(async () => {
   const mascot = JSON.parse(String(drawn ?? '{}')) as { paths?: number; circles?: number; visible?: boolean; hint?: string };
   check(
     'the armed card draws the camera mascot and the start shortcut',
-    mascot.paths === 4 && mascot.circles === 5 && mascot.visible === true && mascot.hint === 'Tip: you can press Alt+Shift+1 to start and stop.',
+    mascot.paths === 4 && mascot.circles === 5 && mascot.visible === true && mascot.hint === 'ヒント： Alt+Shift+1で記録の開始と停止ができます。',
     `${mascot.paths} mascot paths, ${mascot.circles} circles, intro visible: ${mascot.visible}, hint: ${mascot.hint}`,
   );
 
@@ -216,7 +216,7 @@ app.whenReady().then(async () => {
   const idle = await card("tip: document.querySelector('#tip').textContent, hint: document.querySelector('#keyHint').textContent");
   check(
     'recording with no steps waits for the first click',
-    idle.tip === 'Your first click will show up here.' && idle.hint === 'Tip: you can press Alt+Shift+3 to capture without clicking.',
+    idle.tip === '最初のクリックがここに表示されます。' && idle.hint === 'ヒント： Alt+Shift+3でクリックせずにキャプチャできます。',
     `tip: ${idle.tip}, hint: ${idle.hint}`,
   );
   const badgeWhileRecording = await card("badge: !document.querySelector('#badge').hidden && document.querySelector('#badge').textContent");
@@ -231,7 +231,7 @@ app.whenReady().then(async () => {
     'recording names its mode, and an empty pause is not a blank card',
     typeof badgeWhileRecording.badge === 'string' &&
       badgeWhileRecording.badge.length > 0 &&
-      resting.tip === 'Nothing is recorded while paused.' &&
+      resting.tip === '一時停止中は何も記録されません。' &&
       resting.intro === true &&
       resting.resting === true &&
       resting.hint === true,
@@ -245,7 +245,7 @@ app.whenReady().then(async () => {
   );
   check(
     'the first step replaces the instructions, with its source and app',
-    step.intro === 'none' && step.title === 'Click "Save"' && step.source === 'Basic' && step.meta === 'Step 1 · Explorer',
+    step.intro === 'none' && step.title === 'Click "Save"' && step.source === '基本' && step.meta === 'ステップ1 · Explorer',
     `intro display: ${step.intro}, title: ${step.title}, source: ${step.source}, meta: ${step.meta}`,
   );
 
@@ -260,7 +260,7 @@ app.whenReady().then(async () => {
   check(
     'a pending description keeps the rule-based title, then the AI text replaces it in place',
     pendingStep.title === 'Click "Save"' &&
-      pendingStep.source === 'Basic' &&
+      pendingStep.source === '基本' &&
       pendingStep.loaders === 0 &&
       rewritten.source === 'AI' &&
       rewritten.title === 'Save the file',
@@ -295,7 +295,7 @@ app.whenReady().then(async () => {
   const printed = await card("percent: getComputedStyle(document.querySelector('#printer')).getPropertyValue('--p').trim()");
   check(
     'a capture in flight prints the photo at the reported percentage, over the last screenshot',
-    veil.text === 'Capturing step 2' &&
+    veil.text === 'ステップ2をキャプチャ中' &&
       veil.printer === true &&
       veil.remove === true &&
       veil.shot === 'hidden' &&
@@ -359,7 +359,7 @@ app.whenReady().then(async () => {
   );
   check(
     'Finish leads the footer, with Pause and Discard after it',
-    /^\["primary:Finish","secondary:","discard:"\]$/.test(String(order)),
+    /^\["primary:終了","secondary:","discard:"\]$/.test(String(order)),
     String(order),
   );
   check(
@@ -420,7 +420,7 @@ app.whenReady().then(async () => {
   );
   check(
     'the area editor uses the action bar and the crop frame',
-    look.buttons?.join('|') === 'CancelEsc|DoneEnter' && look.edge === 'dashed' && look.corner === 'rgb(79, 70, 229)',
+    look.buttons?.join('|') === 'キャンセルEsc|完了Enter' && look.edge === 'dashed' && look.corner === 'rgb(79, 70, 229)',
     `buttons ${look.buttons?.join(', ')}, edge ${look.edge}, corner ${look.corner}`,
   );
 
