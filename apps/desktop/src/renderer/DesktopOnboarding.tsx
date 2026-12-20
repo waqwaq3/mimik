@@ -3,5 +3,5 @@ import { StartAtLoginRow } from './onboarding/StartAtLoginRow';
 import { TrayCard } from './onboarding/TrayCard';
 
 export function DesktopOnboarding({ onFinish }: { onFinish: () => void }) {
-  return <OnboardingFlow extraRows={<StartAtLoginRow />} readyAside={<TrayCard />} onFinish={onFinish} />;
+  return <OnboardingFlow extraRows={<StartAtLoginRow />} aside={<TrayCard />} onFinish={onFinish} />;
 }

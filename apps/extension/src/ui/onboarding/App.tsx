@@ -14,7 +14,7 @@ export function OnboardingApp() {
     <OnboardingFlow
       extraRows={<BlurRow />}
       extraStep={(nav) => <RecordingStep {...nav} />}
-      readyAside={<PinCard />}
+      aside={<PinCard />}
       onFinish={() => void openMimik(card)}
     />
   );

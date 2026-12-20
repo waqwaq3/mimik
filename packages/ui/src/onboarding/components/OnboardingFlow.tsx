@@ -1,28 +1,35 @@
-import { Fragment, type ReactNode, useState } from 'react';
+import { localStorage } from '@mimik/core/env';
+import { Fragment, type ReactNode, useEffect, useState } from 'react';
 import { MascotIcon } from '../../common/components/MascotIcon';
 import type { StepProps } from '../types';
 import { LetterStep } from './LetterStep';
 import { MakeItYoursStep } from './MakeItYoursStep';
-import { ReadyStep } from './ReadyStep';
 import { WelcomeStep } from './WelcomeStep';
 
 interface OnboardingFlowProps {
   extraRows?: ReactNode;
   extraStep?: (nav: StepProps) => ReactNode;
-  readyAside: ReactNode;
+  aside?: ReactNode;
   onFinish: () => void;
 }
 
-export function OnboardingFlow({ extraRows, extraStep, readyAside, onFinish }: OnboardingFlowProps) {
+export function OnboardingFlow({ extraRows, extraStep, aside, onFinish }: OnboardingFlowProps) {
   const [step, setStep] = useState(0);
-  const last = extraStep ? 4 : 3;
+  const last = extraStep ? 3 : 2;
   const next = () => setStep((s) => Math.min(s + 1, last));
   const back = () => setStep((s) => Math.max(s - 1, 0));
+
+  useEffect(() => {
+    if (step === last) void localStorage.set({ onboardingCompleted: true });
+  }, [step, last]);
+
   const steps = [
     <WelcomeStep key="welcome" onNext={next} />,
     ...(extraStep ? [<Fragment key="extra">{extraStep({ onNext: next, onBack: back })}</Fragment>] : []),
-    <MakeItYoursStep key="make" onNext={next} onBack={back} extraRows={extraRows} />,
-    <ReadyStep key="ready" aside={readyAside} onNext={next} />,
+    <Fragment key="make">
+      <MakeItYoursStep onNext={next} onBack={back} extraRows={extraRows} />
+      {aside}
+    </Fragment>,
     <LetterStep key="letter" onFinish={onFinish} />,
   ];
 
@@ -32,9 +39,7 @@ export function OnboardingFlow({ extraRows, extraStep, readyAside, onFinish }: O
         <MascotIcon size={32} />
         Mimik
       </header>
-      <main
-        className={`mx-auto flex w-full flex-1 flex-col justify-center gap-3.5 px-4 py-6 ${step === last - 1 ? 'max-w-[1040px]' : 'max-w-[640px]'}`}
-      >
+      <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col justify-center gap-3.5 px-4 py-6">
         {steps[step]}
       </main>
     </div>
