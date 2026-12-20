@@ -54,7 +54,7 @@ export function GuideMeMarker({ target, description, number }: GuideMeMarkerProp
     <>
       <div
         ref={highlight}
-        className="pointer-events-none fixed rounded-sm border-2 border-mascot shadow-[0_0_0_3px_rgba(79,70,229,0.15),0_0_12px_rgba(79,70,229,0.2)] transition-all duration-300"
+        className="pointer-events-none fixed rounded-sm border-2 border-mascot shadow-[0_0_0_3px_rgba(79,70,229,0.15),0_0_12px_rgba(79,70,229,0.2)]"
       />
       <div
         ref={label}

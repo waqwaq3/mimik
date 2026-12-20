@@ -66,7 +66,7 @@ export function RecordingCard({
   const aim = useRef<HTMLSpanElement>(null);
   const flyer = useRef<HTMLDivElement>(null);
 
-  const frame = view ? advancePrintRun(run, view, !matchMedia('(prefers-reduced-motion: reduce)').matches) : null;
+  const frame = view ? advancePrintRun(run, view, false) : null;
   const aimed = view && run.printing ? view.print.aim : null;
   const aimShown = aimed !== null && aimed.x >= 0 && aimed.x <= 1 && aimed.y >= 0 && aimed.y <= 1;
 
@@ -82,7 +82,7 @@ export function RecordingCard({
     }
     const setPercent = (percent: number, ms: number) => {
       if (!node || percent <= run.shownPercent) return;
-      node.style.transition = `--p ${ms}ms cubic-bezier(.2,.7,.3,1)`;
+      node.style.transition = 'none'; void ms;
       node.style.setProperty('--p', String(percent));
       run.shownPercent = percent;
     };

@@ -1,9 +1,8 @@
 import { client, i18n } from '@mimik/core/env';
 import { Check, Mic, Pause, Trash2, X } from 'lucide-react';
-import { type RefObject, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MascotIcon } from '../../common/components/MascotIcon';
 
-const LOOP_MS = 9600;
 const TYPED = 'ana@acme.com';
 
 interface Point {
@@ -47,63 +46,9 @@ export function CaptureDemo({ onPhase }: { onPhase: (phase: 1 | 2 | 3) => void }
   const stepClick = i18n.t('onboarding.demoStepClick');
 
   useEffect(() => {
-    const timers: number[] = [];
-    const at = (ms: number, run: () => void) => timers.push(window.setTimeout(run, ms));
-    const point = (target: RefObject<HTMLElement | null>, dx = 0, dy = 0): Point => {
-      const outer = box.current?.getBoundingClientRect();
-      const inner = target.current?.getBoundingClientRect();
-      if (!outer || !inner) return { x: 0, y: 0 };
-      return { x: inner.left - outer.left + inner.width / 2 + dx, y: inner.top - outer.top + inner.height / 2 + dy };
-    };
-    const move = (target: RefObject<HTMLElement | null>, dx = 0, dy = 0) =>
-      setDemo((s) => ({ ...s, cursor: point(target, dx, dy) }));
-    const click = (target: RefObject<HTMLElement | null>, patch: Partial<DemoState> = {}) =>
-      setDemo((s) => ({ ...s, ...patch, ripple: { ...point(target), n: (s.ripple?.n ?? 0) + 1 } }));
-
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setDemo({ ...START, open: true, recording: true, steps: [stepType, stepClick], typed: TYPED });
-      onPhase(2);
-      return;
-    }
-
-    const play = () => {
-      timers.splice(0).forEach(clearTimeout);
-      setDemo({
-        ...START,
-        open: desktop,
-        cursor: { x: (box.current?.clientWidth ?? 0) * 0.58, y: (box.current?.clientHeight ?? 0) * 0.62 },
-      });
-      onPhase(1);
-      const opener = desktop ? finish : pin;
-      at(500, () => move(opener, 4, 6));
-      at(1300, () => click(opener, { open: true, recording: true }));
-      at(2100, () => {
-        onPhase(2);
-        move(field, 10, 6);
-      });
-      at(2900, () => click(field, { mark: 'field' }));
-      [...TYPED].forEach((_, i) => {
-        at(3200 + i * 45, () => setDemo((s) => ({ ...s, typed: TYPED.slice(0, i + 1) })));
-      });
-      at(3900, () => setDemo((s) => ({ ...s, mark: null, steps: [stepType], plus: point(field, 40, -26) })));
-      at(4500, () => {
-        setDemo((s) => ({ ...s, plus: null }));
-        move(button, 6, 6);
-      });
-      at(5300, () => click(button, { mark: 'button', steps: [stepType, stepClick], plus: point(button, 40, -26) }));
-      at(6000, () => {
-        setDemo((s) => ({ ...s, mark: null, plus: null }));
-        move(finish, 4, 4);
-      });
-      at(6800, () => {
-        click(finish, { guide: true, recording: false });
-        onPhase(3);
-      });
-      at(LOOP_MS, play);
-    };
-    play();
-    return () => timers.forEach(clearTimeout);
-  }, [desktop, onPhase, stepType, stepClick]);
+    setDemo({ ...START, open: true, recording: true, steps: [stepType, stepClick], typed: TYPED });
+    onPhase(2);
+  }, [onPhase, stepType, stepClick]);
 
   const count = demo.steps.length;
   const counted = i18n.t(count === 1 ? 'recording.recording' : 'recording.recordingPlural', [String(count)]);
@@ -206,7 +151,7 @@ export function CaptureDemo({ onPhase }: { onPhase: (phase: 1 | 2 | 3) => void }
         </div>
       ) : (
         <div
-          className={`absolute top-[14%] right-[4%] bottom-0 flex w-[30%] flex-col gap-[4%] border-l border-gray-200 bg-white p-[3%] transition-transform duration-500 ${
+          className={`absolute top-[14%] right-[4%] bottom-0 flex w-[30%] flex-col gap-[4%] border-l border-gray-200 bg-white p-[3%]  ${
             demo.open ? 'translate-x-0' : 'translate-x-[115%]'
           }`}
         >
@@ -242,7 +187,7 @@ export function CaptureDemo({ onPhase }: { onPhase: (phase: 1 | 2 | 3) => void }
       )}
 
       <div
-        className={`absolute inset-x-[14%] top-[8%] bottom-0 flex flex-col gap-1.5 rounded-t-[10px] bg-white px-[5%] py-[4%] shadow-[0_12px_30px_rgba(30,27,75,0.2)] transition-all duration-500 ${
+        className={`absolute inset-x-[14%] top-[8%] bottom-0 flex flex-col gap-1.5 rounded-t-[10px] bg-white px-[5%] py-[4%] shadow-[0_12px_30px_rgba(30,27,75,0.2)]  ${
           demo.guide ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-4 opacity-0'
         }`}
       >
@@ -273,7 +218,7 @@ export function CaptureDemo({ onPhase }: { onPhase: (phase: 1 | 2 | 3) => void }
           width="22"
           height="22"
           viewBox="0 0 24 24"
-          className="pointer-events-none absolute z-[5] transition-[left,top] duration-700 ease-[cubic-bezier(.4,.1,.2,1)]"
+          className="pointer-events-none absolute z-[5] "
           style={{ left: demo.cursor.x, top: demo.cursor.y }}
         >
           <path

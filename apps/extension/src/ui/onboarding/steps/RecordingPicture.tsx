@@ -5,7 +5,7 @@ export function RecordingPicture({ card }: { card: boolean }) {
   return (
     <div className="light absolute inset-x-[9%] top-[12%] bottom-0 overflow-hidden rounded-t-[7px] bg-white shadow-[0_4px_14px_rgba(30,27,75,0.12)]">
       <div
-        className={`absolute inset-y-0 left-0 flex flex-col gap-[7%] px-[7%] pt-[9%] transition-[right] duration-300 ${card ? 'right-0' : 'right-[40%]'}`}
+        className={`absolute inset-y-0 left-0 flex flex-col gap-[7%] px-[7%] pt-[9%]  ${card ? 'right-0' : 'right-[40%]'}`}
       >
         <span className="h-[6%] w-[52%] rounded-sm bg-lavender" />
         <span className="h-[6%] w-[82%] rounded-sm bg-secondary" />
