@@ -392,6 +392,9 @@ export async function exportGuideAsPDF(
     let iy = uy + 4;
     if (imgDataUrl) {
       doc.addImage(imgDataUrl, 'JPEG', MARGIN + img.x, iy + img.y, img.width, img.height);
+      doc.setDrawColor(...MUTED);
+      doc.setLineWidth(0.5);
+      doc.rect(MARGIN + img.x, iy + img.y, img.width, img.height);
       const altText = screenshot?.edits?.alt || i18n.t('export.stepLabel', [stepNum]);
       doc.text(doc.splitTextToSize(altText, frame.width), MARGIN, iy + 4, { renderingMode: 'invisible' });
       iy += frame.height;

@@ -97,7 +97,7 @@ export async function exportGuideAsHTML(
       const altText = screenshot.edits?.alt || i18n.t('export.stepLabel', [String(number)]);
       const viewport = resolveViewport(screenshot);
       const ratio = frameRatio ?? viewport.width / viewport.height;
-      imgHtml = `<div style="width:${imgWidthPct}%;aspect-ratio:${ratio};margin-top:6px;border:1px solid #CBD5E1;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="data:${type};base64,${b64}" alt="${escapeHtml(altText)}" style="display:block;max-width:100%;max-height:100%;" /></div>`;
+      imgHtml = `<div style="width:${imgWidthPct}%;aspect-ratio:${ratio};margin-top:6px;border:2px solid ${EXPORT_THEME.screenshotBorder};box-sizing:border-box;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="data:${type};base64,${b64}" alt="${escapeHtml(altText)}" style="display:block;max-width:100%;max-height:100%;" /></div>`;
     }
 
     const stepNumber = String(number).padStart(2, '0');

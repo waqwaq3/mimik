@@ -173,7 +173,15 @@ export function buildBookStackMarkdown(guide: Guide, steps: Step[], imageMarkdow
     const num = String(numbers.get(step.id) ?? 0).padStart(2, '0');
     lines.push(`## ${num} ${step.description}`, '');
     const image = imageMarkdown.get(step.id);
-    if (image) lines.push(image, '');
+    if (image) {
+      const match = image.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+      lines.push(
+        match
+          ? `<img src="${match[2]}" alt="${match[1]}" style="border: 2px solid #4D4D4D; max-width: 100%;">`
+          : image,
+        '',
+      );
+    }
   }
   void actionSteps;
   return lines.join('\n');

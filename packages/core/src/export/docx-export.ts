@@ -56,6 +56,7 @@ const CALLOUT_PAD_Y_MM = 2;
 const INK = EXPORT_THEME.ink.slice(1);
 const MUTED = EXPORT_THEME.muted.slice(1);
 const HAIR = EXPORT_THEME.hair.slice(1);
+const SCREENSHOT_BORDER = EXPORT_THEME.screenshotBorder.slice(1);
 
 const NONE = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
 const NO_BORDERS = { top: NONE, right: NONE, bottom: NONE, left: NONE };
@@ -230,8 +231,10 @@ async function buildImageParagraph(
     const width = Math.max(1, Math.round(fitted.width * scale));
     const height = Math.max(1, Math.round(fitted.height * scale));
 
+    const side = { style: BorderStyle.SINGLE, size: 12, color: SCREENSHOT_BORDER, space: 0 };
     return new Paragraph({
       alignment: AlignmentType.LEFT,
+      border: { top: side, right: side, bottom: side, left: side },
       children: [new ImageRun({ type: 'png', data: new Uint8Array(arrayBuffer), transformation: { width, height } })],
     });
   } catch (err) {

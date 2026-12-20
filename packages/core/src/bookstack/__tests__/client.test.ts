@@ -106,7 +106,7 @@ describe('publishGuideToBookStack', () => {
     expect(upload).toContain('name="type"');
     expect(upload).toContain('gallery');
     const update = JSON.parse(String(calls[2]?.body)) as { markdown: string };
-    expect(update.markdown).toContain('![shot](http://bookstack.local/uploads/7.png)');
+    expect(update.markdown).toContain('<img src="http://bookstack.local/uploads/7.png" alt="shot" style="border: 2px solid #4D4D4D; max-width: 100%;">');
     expect(update.markdown).not.toContain('base64');
     expect(update.markdown).toContain('## 準備');
     expect(update.markdown).toContain('## 01 ボタンを押す');
