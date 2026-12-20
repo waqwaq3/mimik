@@ -31,7 +31,14 @@ const VALUE_LIMIT = 80;
 const INVISIBLE = /[\p{Cf}\uFFFC\uFFFD]/gu;
 const DIGITS_ONLY = /^\d+$/;
 const CELL_ADDRESS = /^[A-Z]{1,3}\d{1,7}$/;
-const CELL_ROLES = new Set(['dataitem', 'gridcell', 'cell']);
+const CELL_ROLES = new Set(['dataitem', 'gridcell', 'cell', 'row']);
+const CELL_ADDRESS_PREFIX = /^([A-Z]{1,3}\d{1,7})(?:\s*[:：,、]|\s|$)/;
+
+function cellAddress(name: string, role: string | null | undefined): string | null {
+  if (CELL_ADDRESS.test(name)) return name;
+  if (!CELL_ROLES.has(role ?? '')) return null;
+  return CELL_ADDRESS_PREFIX.exec(name)?.[1] ?? null;
+}
 
 function hasTrait(role: string | null | undefined, trait: RoleTrait): boolean {
   return ROLE_TRAITS[role ?? '']?.includes(trait) ?? false;
@@ -81,6 +88,7 @@ function elementName(meta: ElementMeta): string {
 
 export function buildFallbackDescription(action: string, meta: ElementMeta, typed?: string): string {
   const name = elementName(meta);
+  const cell = cellAddress(name, meta.role);
   const target = name || meta.role || meta.tag || '';
 
   if (action.startsWith('keydown:')) {
@@ -97,7 +105,7 @@ export function buildFallbackDescription(action: string, meta: ElementMeta, type
       if (meta.tag === 'input' && meta.inputType === 'radio') return i18n.t('steps.select', [name]);
       if (meta.role === 'switch') return i18n.t('steps.toggleSwitch', [name]);
       if (meta.role === 'checkbox') return i18n.t('steps.toggleCheckbox', [name]);
-      if (CELL_ROLES.has(meta.role ?? '') || CELL_ADDRESS.test(name)) return i18n.t('steps.selectCell', [name]);
+      if (cell) return i18n.t('steps.selectCell', [cell]);
       if (hasTrait(meta.role, 'pickedFrom')) return i18n.t('steps.select', [name]);
       if (hasTrait(meta.role, 'typedInto')) return i18n.t('steps.enter', [name]);
       if (meta.href) return i18n.t('steps.clickLink', [name]);

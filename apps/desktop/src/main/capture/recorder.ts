@@ -197,6 +197,24 @@ export function frameChoice(
   return inside(framed, point) ? { frame: framed, fallback: null } : { frame: display, fallback: 'outside-window' };
 }
 
+export function captureDebugLine(input: {
+  mode: CaptureMode;
+  point: Point;
+  window: Rect | null;
+  frame: Rect;
+  fallback: FrameChoice['fallback'];
+  element: ScreenElement | null;
+}): string {
+  const rect = (found: Rect | null) =>
+    found
+      ? `${Math.round(found.x)},${Math.round(found.y)} ${Math.round(found.width)}x${Math.round(found.height)}`
+      : 'none';
+  const element = input.element
+    ? `role=${input.element.role ?? 'none'} name=${input.element.ariaLabel ?? input.element.name ?? 'none'}`
+    : 'none';
+  return `capture mode=${input.mode} pointDip=${Math.round(input.point.x)},${Math.round(input.point.y)} windowDip=${rect(input.window)} frameDip=${rect(input.frame)} fallback=${input.fallback ?? 'none'} element=${element}`;
+}
+
 export function frameFor(
   mode: CaptureMode,
   point: Point,
@@ -640,6 +658,18 @@ export class DesktopRecorder {
     const scale = image?.scale ?? screen.getDisplayNearestPoint(point).scaleFactor;
     const local = { x: point.x - framed.x, y: point.y - framed.y };
     const target = await element;
+    if (process.env.MIMIK_DEBUG_CAPTURE === '1') {
+      process.stderr.write(
+        `手順書作成支援アプリ: ${captureDebugLine({
+          mode: settings.captureMode,
+          point,
+          window: found.ok ? found.window.bounds : null,
+          frame: framed,
+          fallback: choice.fallback,
+          element: target,
+        })}\n`,
+      );
+    }
 
     await this.send({
       action,

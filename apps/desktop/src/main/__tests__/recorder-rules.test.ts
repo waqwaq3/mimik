@@ -19,6 +19,7 @@ vi.mock('../capture/native', () => ({ loadNative: () => null }));
 import type { ScreenElement } from '../capture/element';
 import type { KeyAction } from '../capture/input-hook';
 import {
+  captureDebugLine,
   clickAction,
   DesktopRecorder,
   frameChoice,
@@ -274,5 +275,23 @@ describe('typed text', () => {
     expect(typedTextFor(editor('y'.repeat(200)), 'ab')).toBe('y'.repeat(200));
     expect(typedTextFor(editor('Last login\n➜  ~ testing'), 'testing')).toBe('testing');
     expect(typedTextFor(editor('line one\nline two'), '')).toBe('line one\nline two');
+  });
+});
+
+describe('capture debug line', () => {
+  it('reports mode, point, window, frame, fallback and element in DIP', () => {
+    const line = captureDebugLine({
+      mode: 'window',
+      point: { x: 500, y: 400 },
+      window: null,
+      frame: DISPLAY,
+      fallback: 'no-window',
+      element: null,
+    });
+    expect(line).toContain('mode=window');
+    expect(line).toContain('pointDip=500,400');
+    expect(line).toContain('windowDip=none');
+    expect(line).toContain('fallback=no-window');
+    expect(line).toContain('element=none');
   });
 });

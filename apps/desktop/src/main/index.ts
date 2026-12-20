@@ -12,7 +12,7 @@ import { APP_ICON_SCHEME, registerAppIconProtocol } from './app-icon';
 import { ask } from './ask';
 import { followAccessibility } from './capture/follow-accessibility';
 import { InputHook } from './capture/input-hook';
-import { loadNative } from './capture/native';
+import { loadNative, nativeLoadError } from './capture/native';
 import { DesktopRecorder, frameFor } from './capture/recorder';
 import { grabDisplay } from './capture/screenshot';
 import { registerScreenshotProtocol, SCREENSHOT_SCHEME, sweepScreenshots } from './capture/screenshot-store';
@@ -66,6 +66,26 @@ function warmScreenCapture(): void {
   if (process.platform !== 'darwin' || screenWarmed) return;
   screenWarmed = true;
   void grabDisplay(screen.getCursorScreenPoint()).catch(() => undefined);
+}
+
+let nativeMissingWarned = false;
+
+async function warnNativeMissing(): Promise<void> {
+  if (nativeMissingWarned) return;
+  const native = await loadNative();
+  if (native) return;
+  nativeMissingWarned = true;
+  const detail = nativeLoadError();
+  await dialog.showMessageBox({
+    type: 'warning',
+    message: mainI18n.t('desktop.nativeMissing'),
+    detail: detail
+      ? `${mainI18n.t('desktop.nativeMissingDetail')}\n\n(${detail})`
+      : mainI18n.t('desktop.nativeMissingDetail'),
+    buttons: [mainI18n.t('common.close')],
+    defaultId: 0,
+    cancelId: 0,
+  });
 }
 
 async function explainWayland(): Promise<void> {
@@ -397,6 +417,7 @@ async function onOverlayCommand(command: OverlayCommand): Promise<void> {
       dialog.showErrorBox(mainI18n.t('desktop.cannotRecord'), started.detail);
       return;
     }
+    void warnNativeMissing();
   } else if (command === 'pause') {
     recorder?.pause();
   } else if (command === 'disarm' || command === 'cancelEdit') {

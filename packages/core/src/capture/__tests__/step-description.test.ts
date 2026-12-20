@@ -63,6 +63,19 @@ describe('buildFallbackDescription', () => {
     expect(result).toBe('steps.selectCell[C12]');
   });
 
+  it('extracts a cell address from a row name that carries the value', () => {
+    const result = buildFallbackDescription(
+      'click',
+      makeMeta({ role: 'row', ariaLabel: 'B5: 1,200', textContent: '1,200' }),
+    );
+    expect(result).toBe('steps.selectCell[B5]');
+  });
+
+  it('does not treat a button label that starts like a cell address as a cell', () => {
+    const result = buildFallbackDescription('click', makeMeta({ role: 'button', ariaLabel: 'A4 用紙で印刷' }));
+    expect(result).toBe('steps.click[A4 用紙で印刷]');
+  });
+
   it('generates switch toggle for role=switch', () => {
     const result = buildFallbackDescription('click', makeMeta({ role: 'switch', ariaLabel: 'Dark mode' }));
     expect(result).toBe('steps.toggleSwitch[Dark mode]');

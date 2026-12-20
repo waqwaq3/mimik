@@ -13,6 +13,7 @@
     "zip:all": "pnpm --filter mimik zip:all",
     "size": "pnpm --filter mimik size",
     "dev:desktop": "pnpm --filter @mimik/desktop dev",
+    "build:native": "pnpm --filter @mimik/capture-native build",
     "build:desktop": "pnpm --filter @mimik/desktop build",
     "pack:desktop": "pnpm --filter @mimik/desktop run pack",
     "typecheck": "pnpm --filter mimik typecheck && pnpm --filter @mimik/desktop typecheck",

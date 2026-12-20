@@ -13,3 +13,4 @@ public/transformers/
 apps/*/out/
 apps/*/dist/
 apps/*/staging/
+packages/capture-native/*.node
