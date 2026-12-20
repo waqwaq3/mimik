@@ -51,10 +51,10 @@ function titleHtml(step: Step): string {
   return `${before}<kbd style="font:inherit;font-size:.85em;padding:1px 6px;border:1px solid #D9D9D9;border-radius:5px;background:#fff;white-space:nowrap;">${key}</kbd>${after}`;
 }
 
-function blockSection(step: Step): string {
+function blockSection(step: Step, headingIndex = 0): string {
   if (step.blockType === 'heading') {
     return `
-      <section data-block="heading" style="margin-bottom:26px;">
+      <section data-block="heading" id="heading-${headingIndex}" style="margin-bottom:26px;">
         <h2 style="font-size:24px;font-weight:700;line-height:1.3;color:#1A1A1A;white-space:pre-wrap;padding-bottom:10px;border-bottom:2px solid #1A1A1A;">${escapeHtml(step.description)}</h2>
       </section>`;
   }
@@ -81,10 +81,11 @@ export async function exportGuideAsHTML(
   const domain = extractDomain(steps);
   const numbers = stepNumbers(steps);
   const stepSections: string[] = [];
+  let headingCount = 0;
 
   for (const step of steps) {
     if (isBlock(step)) {
-      stepSections.push(blockSection(step));
+      stepSections.push(blockSection(step, step.blockType === 'heading' ? ++headingCount : 0));
       continue;
     }
 
@@ -182,6 +183,26 @@ export async function exportGuideAsHTML(
     ${logoHtml}
   </header>`;
 
+  let tocHtml = '';
+  if (opts.toc && steps.length > 0) {
+    let h = 0;
+    const items = steps
+      .filter((step) => !isBlock(step) || step.blockType === 'heading')
+      .map((step) => {
+        if (isBlock(step)) {
+          h += 1;
+          return `<li style="margin:14px 0 6px;"><a href="#heading-${h}" style="color:#1A1A1A;font-weight:700;">${escapeHtml(step.description)}</a></li>`;
+        }
+        const n = numbers.get(step.id) ?? 0;
+        return `<li style="margin:4px 0 4px 20px;"><a href="#step-${n}" style="color:${accent};">${String(n).padStart(2, '0')}</a> <a href="#step-${n}" style="color:#1A1A1A;">${escapeHtml(step.description)}</a></li>`;
+      })
+      .join('');
+    tocHtml = `<nav data-toc="true" aria-label="${escapeHtml(i18n.t('export.toc'))}" style="margin-bottom:48px;padding:20px 24px;border:1px solid #D9D9D9;border-radius:8px;">
+    <h2 style="font-size:20px;font-weight:700;margin-bottom:10px;">${escapeHtml(i18n.t('export.toc'))}</h2>
+    <ol style="list-style:none;">${items}</ol>
+  </nav>`;
+  }
+
   return `<!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -198,6 +219,7 @@ export async function exportGuideAsHTML(
 <body>
   ${headerHtml}
   ${leadHtml}
+  ${tocHtml}
 
   ${stepSections.join('\n')}
   ${footerHtml}

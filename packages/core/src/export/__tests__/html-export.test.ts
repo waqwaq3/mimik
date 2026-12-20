@@ -145,3 +145,16 @@ describe('exportGuideAsHTML mixed browser and desktop steps', () => {
     expect(html.match(/Excel — Budget\.xlsx<\/a>/)).toBeNull();
   });
 });
+
+describe('exportGuideAsHTML table of contents', () => {
+  it('lists headings and steps with anchor links', async () => {
+    const heading = { ...makeStep(0), blockType: 'heading', description: 'Section A' } as Step;
+    const step = makeStep(1);
+    const html = await render([heading, step], new Map());
+    expect(html).toContain('data-toc="true"');
+    expect(html).toContain('href="#heading-1"');
+    expect(html).toContain('id="heading-1"');
+    expect(html).toContain('href="#step-1"');
+    expect(html).toContain('id="step-1"');
+  });
+});

@@ -265,9 +265,16 @@ export async function exportGuideAsPDF(
   }
   const pageSteps: number[][] = [];
   const coverPages = opts.cover ? 1 : 0;
+  const tocEntries = steps.filter((step) => !isBlock(step) || step.blockType === 'heading');
+  const tocPerPage = 32;
+  const tocPages = opts.toc && tocEntries.length > 0 ? Math.ceil(tocEntries.length / tocPerPage) : 0;
+  const entryPage = new Map<string, number>();
+  for (let i = 0; i < tocPages; i++) {
+    if (coverPages > 0 || i > 0) doc.addPage();
+  }
 
   const startStepPage = () => {
-    if (coverPages > 0 || pageSteps.length > 0) doc.addPage();
+    if (coverPages > 0 || tocPages > 0 || pageSteps.length > 0) doc.addPage();
     pageSteps.push([]);
     doc.setFontSize(8);
     doc.setFont('helvetica', 'bold');
@@ -307,6 +314,7 @@ export async function exportGuideAsPDF(
   for (const step of steps) {
     if (isBlock(step)) {
       sy = drawBlock(doc, step, sy, startStepPage);
+      if (step.blockType === 'heading') entryPage.set(step.id, doc.getNumberOfPages());
       continue;
     }
     const stepNum = String(numbers.get(step.id) ?? 0).padStart(2, '0');
@@ -338,6 +346,7 @@ export async function exportGuideAsPDF(
       sy = startStepPage();
     }
     pageSteps[pageSteps.length - 1]!.push(numbers.get(step.id) ?? 0);
+    entryPage.set(step.id, doc.getNumberOfPages());
 
     doc.setFontSize(16);
     doc.setFont('helvetica', 'bold');
@@ -389,6 +398,34 @@ export async function exportGuideAsPDF(
     }
     sy = iy + STEP_GAP;
   }
+  for (let i = 0; i < tocPages; i++) {
+    doc.setPage(coverPages + i + 1);
+    let ty = MARGIN + 6;
+    if (i === 0) {
+      writeLines(doc, [i18n.t('export.toc')], MARGIN, ty, 18, true, INK, 8);
+      ty += 12;
+      doc.setDrawColor(...INK);
+      doc.setLineWidth(0.4);
+      doc.line(MARGIN, ty, RIGHT, ty);
+      ty += 8;
+    }
+    for (const entry of tocEntries.slice(i * tocPerPage, (i + 1) * tocPerPage)) {
+      const heading = isBlock(entry);
+      const label = heading
+        ? entry.description
+        : `${String(numbers.get(entry.id) ?? 0).padStart(2, '0')}  ${entry.description}`;
+      const line = splitFor(doc, label, CONTENT_W - 18, 11, heading)[0] ?? label;
+      writeLines(doc, [line], MARGIN + (heading ? 0 : 6), ty, 11, heading, INK, 5);
+      const page = entryPage.get(entry.id);
+      if (page) {
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(...MUTED);
+        doc.text(String(page), RIGHT, ty, { align: 'right' });
+      }
+      ty += heading ? 8 : 6.5;
+    }
+  }
   const totalPages = doc.getNumberOfPages();
   const attribution = brand.attribution ? i18n.t('export.madeWith') : '';
   for (let p = 1; p <= totalPages; p++) {
@@ -397,7 +434,7 @@ export async function exportGuideAsPDF(
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(...MUTED);
 
-    const onPage = pageSteps[p - 1 - coverPages];
+    const onPage = pageSteps[p - 1 - coverPages - tocPages];
     if (onPage?.length) {
       const range =
         onPage.length > 1

@@ -5,6 +5,7 @@ import {
   ExternalHyperlink,
   Footer,
   Header,
+  HeadingLevel,
   ImageRun,
   Packer,
   PageNumber,
@@ -13,6 +14,7 @@ import {
   Table,
   TableCell,
   TableLayoutType,
+  TableOfContents,
   TableRow,
   TextRun,
   UnderlineType,
@@ -240,6 +242,7 @@ async function buildImageParagraph(
 
 function buildHeadingParagraph(step: Step): Paragraph {
   return new Paragraph({
+    heading: HeadingLevel.HEADING_1,
     border: { bottom: { style: BorderStyle.SINGLE, size: BLOCK_RULE_SIZE, color: INK, space: 4 } },
     children: [
       new TextRun({ text: step.description, bold: true, color: INK, size: HEADING_SIZE, font: DOCX_FONT_FAMILY }),
@@ -298,6 +301,7 @@ async function buildStepParagraphs(
 
   const paragraphs: Paragraph[] = [
     new Paragraph({
+      heading: HeadingLevel.HEADING_2,
       border: { top: { style: BorderStyle.SINGLE, size: 6, color: INK, space: 4 } },
       spacing: { before: 120, after: 140 },
       children: [
@@ -432,7 +436,7 @@ export async function exportGuideAsDOCX(
   const domain = extractDomain(steps);
   const brand = await loadBranding();
 
-  const children: Array<Paragraph | Table> = opts.cover
+  const children: Array<Paragraph | Table | TableOfContents> = opts.cover
     ? buildCover(guide, steps, domain, brand)
     : guide.description
       ? [
@@ -443,6 +447,16 @@ export async function exportGuideAsDOCX(
         ]
       : [];
   const numbers = stepNumbers(steps);
+  if (opts.toc && steps.length > 0) {
+    children.push(
+      new Paragraph({
+        ...(opts.cover ? { pageBreakBefore: true } : {}),
+        spacing: { after: 200 },
+        children: [new TextRun({ text: i18n.t('export.toc'), bold: true, color: INK, size: 32, font: DOCX_FONT_FAMILY })],
+      }),
+      new TableOfContents(i18n.t('export.toc'), { hyperlink: true, headingStyleRange: '1-2' }),
+    );
+  }
 
   for (const [i, step] of steps.entries()) {
     if (i === 0 && opts.cover) {
@@ -466,7 +480,30 @@ export async function exportGuideAsDOCX(
   }
 
   const doc = new Document({
-    styles: { default: { document: { run: { font: DOCX_FONT_FAMILY } } } },
+    features: { updateFields: true },
+    styles: {
+      default: { document: { run: { font: DOCX_FONT_FAMILY } } },
+      paragraphStyles: [
+        {
+          id: 'Heading1',
+          name: 'Heading 1',
+          basedOn: 'Normal',
+          next: 'Normal',
+          quickFormat: true,
+          run: { font: DOCX_FONT_FAMILY, bold: true, color: INK, size: HEADING_SIZE },
+          paragraph: { spacing: { before: 240, after: 120 }, keepNext: true },
+        },
+        {
+          id: 'Heading2',
+          name: 'Heading 2',
+          basedOn: 'Normal',
+          next: 'Normal',
+          quickFormat: true,
+          run: { font: DOCX_FONT_FAMILY, bold: true, color: INK, size: 22 },
+          paragraph: { spacing: { before: 200, after: 140 }, keepNext: true },
+        },
+      ],
+    },
     sections: [
       {
         properties: {

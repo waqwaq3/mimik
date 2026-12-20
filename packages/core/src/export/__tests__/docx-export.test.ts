@@ -188,3 +188,17 @@ describe('fitDocxImageSize', () => {
     expect(height).toBe(457);
   });
 });
+
+describe('exportGuideAsDOCX table of contents', () => {
+  it('includes a TOC field and heading styles for headings and steps', async () => {
+    const steps = [
+      makeStep({ id: 'h', index: 0, description: 'Section', blockType: 'heading' }),
+      makeStep({ id: 's', index: 1, description: 'Do it' }),
+    ];
+    const blob = await exportGuideAsDOCX(makeGuide(), steps, new Map());
+    const xml = await readDocumentXml(blob);
+    expect(xml).toContain('TOC');
+    expect(xml).toContain('Heading1');
+    expect(xml).toContain('Heading2');
+  });
+});

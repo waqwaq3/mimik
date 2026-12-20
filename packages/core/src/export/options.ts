@@ -40,6 +40,7 @@ export interface ExportOptions {
   imageScale: ImageScale;
   stepDescriptions: boolean;
   stepNumbers: boolean;
+  toc: boolean;
   resolution: VideoResolution;
   gifQuality: GifQuality;
   bundleStripInputs: boolean;
@@ -53,6 +54,7 @@ export const DEFAULT_EXPORT_OPTIONS: ExportOptions = {
   imageScale: 'large',
   stepDescriptions: true,
   stepNumbers: false,
+  toc: true,
   resolution: '720p',
   gifQuality: 'medium',
   bundleStripInputs: true,
@@ -72,6 +74,7 @@ export function normaliseExportOptions(value: unknown): ExportOptions {
       raw.imageScale && raw.imageScale in IMAGE_SCALE_FACTORS ? raw.imageScale : DEFAULT_EXPORT_OPTIONS.imageScale,
     stepDescriptions: bool(raw.stepDescriptions, DEFAULT_EXPORT_OPTIONS.stepDescriptions),
     stepNumbers: bool(raw.stepNumbers, DEFAULT_EXPORT_OPTIONS.stepNumbers),
+    toc: bool(raw.toc, DEFAULT_EXPORT_OPTIONS.toc),
     resolution: VIDEO_RESOLUTIONS.includes(raw.resolution as VideoResolution)
       ? (raw.resolution as VideoResolution)
       : DEFAULT_EXPORT_OPTIONS.resolution,

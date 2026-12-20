@@ -255,14 +255,14 @@ describe('exportGuideAsPDF pagination', () => {
 
   it('keeps a single tall step on one page rather than looping onto blank pages', async () => {
     const steps = [makeStep(0)];
-    await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: false }));
+    await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: false, toc: false }));
 
     expect(count('addPage')).toBe(0);
   });
 
   it('adds a page for the first step block when a cover is present', async () => {
     const steps = [makeStep(0)];
-    await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: true }));
+    await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: true, toc: false }));
 
     expect(count('addPage')).toBe(1);
   });
@@ -282,7 +282,7 @@ describe('exportGuideAsPDF pagination', () => {
     await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: false }));
 
     const visited = state.calls.filter((c) => c.m === 'setPage').map((c) => c.a[0]);
-    expect(visited).toEqual(Array.from({ length: state.pages }, (_, i) => i + 1));
+    expect(visited).toEqual([1, ...Array.from({ length: state.pages }, (_, i) => i + 1)]);
   });
 
   it('labels a page carrying one step differently from a range', async () => {
@@ -455,7 +455,7 @@ describe('exportGuideAsPDF branding', () => {
       logo: { dataUrl: 'data:image/png;base64,AAA', width: 100, height: 40 },
     };
     const steps = Array.from({ length: 5 }, (_, i) => makeStep(i));
-    await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: false, screenshots: false }));
+    await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: false, screenshots: false, toc: false }));
 
     expect(count('addImage')).toBe(state.pages);
   });
@@ -498,5 +498,14 @@ describe('exportGuideAsPDF blocks', () => {
     await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: true }));
 
     expect(texts()).toContain('02');
+  });
+});
+
+describe('exportGuideAsPDF table of contents', () => {
+  it('adds a TOC page listing steps with page numbers', async () => {
+    const steps = [makeStep(0), makeStep(1)];
+    await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: true }));
+    expect(state.pages).toBeGreaterThanOrEqual(3);
+    expect(texts().join(' ')).toContain('export.toc');
   });
 });
