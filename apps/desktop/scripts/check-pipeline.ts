@@ -640,8 +640,8 @@ app.whenReady().then(async () => {
   });
 
   results.push({
-    name: 'an empty recording is named New guide, as in the extension',
-    ok: titled === 'New guide',
+    name: 'an empty recording is named 新しいガイド, as in the extension',
+    ok: titled === '新しいガイド',
     detail: titled,
   });
 

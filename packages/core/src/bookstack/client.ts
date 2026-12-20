@@ -28,7 +28,7 @@ export interface BookStackDestination {
   chapterId?: number;
 }
 
-export interface BookStackResponse {
+interface BookStackResponse {
   status: number;
   text: string;
 }
@@ -38,7 +38,7 @@ export type BookStackFetch = (
   init: { method: string; headers: Record<string, string>; body?: string | Uint8Array },
 ) => Promise<BookStackResponse>;
 
-export class BookStackError extends Error {
+class BookStackError extends Error {
   constructor(
     message: string,
     readonly status?: number,
