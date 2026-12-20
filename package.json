@@ -16,6 +16,7 @@
     "build:native": "pnpm --filter @mimik/capture-native build",
     "build:desktop": "pnpm --filter @mimik/desktop build",
     "pack:desktop": "pnpm --filter @mimik/desktop run pack",
+    "dist:desktop": "pnpm --filter @mimik/desktop run dist",
     "typecheck": "pnpm --filter mimik typecheck && pnpm --filter @mimik/desktop typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
