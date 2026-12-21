@@ -128,18 +128,6 @@ function buildCover(guide: Guide, steps: Step[], domain: string | null, brand: B
           plainCell(
             [
               new Paragraph({
-                spacing: { after: 360 },
-                children: [
-                  new TextRun({
-                    text: i18n.t('export.guideLabel'),
-                    bold: true,
-                    color: MUTED,
-                    size: 16,
-                    font: DOCX_FONT_FAMILY,
-                  }),
-                ],
-              }),
-              new Paragraph({
                 children: [
                   new TextRun({ text: guide.title, bold: true, color: INK, size: 60, font: DOCX_FONT_FAMILY }),
                 ],

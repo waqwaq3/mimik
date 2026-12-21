@@ -787,7 +787,6 @@ steps:
   defaultAction: "$1 $2"
 
 export:
-  guideLabel: "ガイド"
   toc: "目次"
   endLabel: "ガイド完了"
   stepsRange: "ステップ$1～$2（全$3ステップ）"

@@ -155,8 +155,7 @@ export async function exportGuideAsHTML(
     <div style="margin-bottom:26px;">
       <div style="display:flex;align-items:flex-end;gap:24px;">
         <div style="flex:1;min-width:0;">
-          <div style="font-size:11px;font-weight:700;color:#4D4D4D;letter-spacing:0.08em;">${i18n.t('export.guideLabel')}</div>
-          <h1 style="font-size:38px;font-weight:700;line-height:1.15;margin-top:18px;overflow-wrap:anywhere;${clamp(MAX_TITLE_LINES)}">${escapeHtml(guide.title)}</h1>
+          <h1 style="font-size:38px;font-weight:700;line-height:1.15;overflow-wrap:anywhere;${clamp(MAX_TITLE_LINES)}">${escapeHtml(guide.title)}</h1>
         </div>
         ${logoHtml}
       </div>

@@ -617,16 +617,18 @@ function drawStepFrame(ctx: Ctx, layer: StepLayer, frame: number, device: Size, 
   }
 }
 
-async function drawCardFrame(ctx: Ctx, guide: Guide, steps: Step[], brand: Branding, label: string) {
+async function drawCardFrame(ctx: Ctx, guide: Guide, steps: Step[], brand: Branding, label?: string) {
   ctx.fillStyle = BACKDROP;
   ctx.fillRect(0, 0, FRAME_WIDTH, FRAME_HEIGHT);
   ctx.textBaseline = 'top';
 
   let y = 150;
-  ctx.fillStyle = MUTED;
-  ctx.font = '700 14px "Yu Gothic", YuGothic, sans-serif';
-  ctx.fillText(label.toUpperCase(), COVER_MARGIN, y);
-  y += 34;
+  if (label) {
+    ctx.fillStyle = MUTED;
+    ctx.font = '700 14px "Yu Gothic", YuGothic, sans-serif';
+    ctx.fillText(label.toUpperCase(), COVER_MARGIN, y);
+    y += 34;
+  }
 
   ctx.fillStyle = ON_DARK;
   ctx.font = '700 52px "Yu Gothic", YuGothic, sans-serif';
@@ -812,7 +814,7 @@ export async function composeGuideFrames(
 
     if (options.cover) {
       abortIfRequested();
-      await drawCardFrame(ctx, guide, cards, brand, i18n.t('export.guideLabel'));
+      await drawCardFrame(ctx, guide, cards, brand);
       await sink(0, timeline.coverSeconds);
       done += 1;
       onProgress?.(done, total);

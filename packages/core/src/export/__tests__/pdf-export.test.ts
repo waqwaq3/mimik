@@ -224,7 +224,15 @@ describe('exportGuideAsPDF', () => {
     const steps = [makeStep(0)];
     await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: false }));
 
+    expect(texts()).not.toContain('03');
+  });
+
+  it('puts no eyebrow label above the cover title', async () => {
+    const steps = [makeStep(0)];
+    await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: true }));
+
     expect(texts()).not.toContain('export.guideLabel');
+    expect(texts()).toContain('Reset your password');
   });
 
   it('writes the guide description as a cover paragraph', async () => {

@@ -198,17 +198,12 @@ export async function exportGuideAsPDF(
   const imgWidth = CONTENT_W * IMAGE_SCALE_FACTORS[opts.imageScale];
   const frameRatio = dominantRatio(screenshots);
   if (opts.cover) {
-    doc.setFontSize(8);
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(...MUTED);
-    doc.text(i18n.t('export.guideLabel'), MARGIN, MARGIN + 4, { charSpace: 0.6 });
-
     doc.setFontSize(30);
     doc.setTextColor(...INK);
     const titleLines = clampLines(splitFor(doc, guide.title, CONTENT_W * 0.82, 30, true), MAX_TITLE_LINES);
-    writeLines(doc, titleLines, MARGIN, MARGIN + 26, 30, true, INK, TITLE_LINE_H);
+    writeLines(doc, titleLines, MARGIN, MARGIN + 16, 30, true, INK, TITLE_LINE_H);
 
-    const titleBottom = MARGIN + 26 + (titleLines.length - 1) * TITLE_LINE_H;
+    const titleBottom = MARGIN + 16 + (titleLines.length - 1) * TITLE_LINE_H;
     if (brand.logo && logo) {
       try {
         doc.addImage(brand.logo.dataUrl, 'PNG', RIGHT - logo.width, titleBottom - logo.height, logo.width, logo.height);
