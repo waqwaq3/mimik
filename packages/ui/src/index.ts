@@ -1,7 +1,6 @@
 export { BookStackSettings } from './bookstack/BookStackSettings';
 export { BrandingSettings } from './branding/components/BrandingSettings';
 export { AppearanceSettings } from './common/components/AppearanceSettings';
-export { CameraMascot } from './common/components/CameraMascot';
 export { FaviconImg } from './common/components/FaviconImg';
 export { MascotIcon } from './common/components/MascotIcon';
 export { SavedBadge } from './common/components/SavedBadge';

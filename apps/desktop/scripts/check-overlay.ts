@@ -199,13 +199,13 @@ app.whenReady().then(async () => {
       : 'content protection applied after show, so no hide is needed',
   );
   const drawn = await windowWithHash('controls')?.webContents.executeJavaScript(
-    "JSON.stringify({ paths: document.querySelectorAll('#mascot svg path').length, circles: document.querySelectorAll('#mascot svg circle').length, visible: !document.querySelector('#intro').hidden, hint: document.querySelector('#keyHint').textContent })",
+    "JSON.stringify({ emblem: document.querySelectorAll('#mascot img').length, visible: !document.querySelector('#intro').hidden, hint: document.querySelector('#keyHint').textContent })",
   );
-  const mascot = JSON.parse(String(drawn ?? '{}')) as { paths?: number; circles?: number; visible?: boolean; hint?: string };
+  const mascot = JSON.parse(String(drawn ?? '{}')) as { emblem?: number; visible?: boolean; hint?: string };
   check(
-    'the armed card draws the camera mascot and the start shortcut',
-    mascot.paths === 4 && mascot.circles === 5 && mascot.visible === true && mascot.hint === 'ヒント： Alt+Shift+1で記録の開始と停止ができます。',
-    `${mascot.paths} mascot paths, ${mascot.circles} circles, intro visible: ${mascot.visible}, hint: ${mascot.hint}`,
+    'the armed card draws the city emblem and the start shortcut',
+    mascot.emblem === 1 && mascot.visible === true && mascot.hint === 'ヒント： Alt+Shift+1で記録の開始と停止ができます。',
+    `${mascot.emblem} emblem images, intro visible: ${mascot.visible}, hint: ${mascot.hint}`,
   );
 
   const evaluate = (script: string) => windowWithHash('controls')?.webContents.executeJavaScript(script);

@@ -1,7 +1,7 @@
 import { extractDomain } from '@mimik/core/guides/domain';
 import {
-  CameraMascot,
   FinishButton,
+  MascotIcon,
   RecordingIconButton,
   ScreenshotView,
   StepSourceBadge,
@@ -116,7 +116,7 @@ export function RecordingView({ guideId, onStop, onDiscard, paused, pauseReason 
       <div className="flex-1 overflow-y-auto pt-12">
         {steps.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full gap-3">
-            <CameraMascot size={64} />
+            <MascotIcon size={64} />
             <div className="text-center">
               <p className="text-sm font-semibold text-foreground">{i18n.t('recording.readyTitle')}</p>
               <p className="text-xs text-muted-foreground mt-0.5">{i18n.t('recording.readySub')}</p>
