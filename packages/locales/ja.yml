@@ -644,7 +644,7 @@ exportPreview:
   modeVideo: "動画"
   encodingVideo: "動画のプレビューをエンコード中"
   videoFailed: "動画のプレビューを作成できませんでした"
-  bundle: "手順書作成支援アプリファイル"
+  bundle: "手順書アプリファイル"
   bundleHint: "ほかの人がインポートして編集できる.mimikファイル"
   bundleStripInputs: "入力したテキストを削除"
   bundleStripInputsHint: "ステップの文章とリンクから削除します。スクリーンショットには、画面に表示されていた内容がそのまま写ります。"
@@ -676,7 +676,7 @@ exportMenu:
   gif: GIF
   video: "動画"
   cancelProgress: "キャンセル · $1%"
-  bundle: "手順書作成支援アプリファイル"
+  bundle: "手順書アプリファイル"
 
 onboarding:
   getStarted: "はじめる"
