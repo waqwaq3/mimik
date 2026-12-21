@@ -4,7 +4,6 @@ executableName: 手順書作成支援アプリ
 extraMetadata:
   name: mimik
   productName: 手順書作成支援アプリ
-  homepage: https://github.com/westpoint-io/mimik
 npmRebuild: false
 beforePack: scripts/stage-addon.cjs
 afterPack: scripts/after-pack.cjs
@@ -34,8 +33,8 @@ extraResources:
     to: LICENSE.txt
 fileAssociations:
   - ext: mimik
-    name: 手順書ガイド
-    description: 手順書ガイド
+    name: 手順書アプリファイル
+    description: 手順書アプリファイル
     role: Editor
     mimeType: application/x-mimik
 publish: null
@@ -67,7 +66,7 @@ nsis:
 linux:
   executableName: mimik
   category: Utility
-  synopsis: Step-by-step guides from your clicks
+  synopsis: クリック操作から手順書を作成するアプリ
   artifactName: ${productName}-${version}-${arch}.${ext}
   icon: linux/icons
   target:

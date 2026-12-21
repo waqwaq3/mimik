@@ -80,7 +80,7 @@ export function LetterStep({
           </span>
         </p>
       </section>
-      <StepNav onNext={onFinish} nextLabel={finishLabel ?? i18n.t('onboarding.openMimik')} />
+      <StepNav onNext={onFinish} nextLabel={finishLabel ?? i18n.t('onboarding.openApp')} />
     </>
   );
 }

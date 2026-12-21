@@ -44,7 +44,7 @@
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.1"
   },
-  "description": "Turns your clicks into step-by-step guides with annotated screenshots",
+  "description": "クリック操作を記録して手順書を作成するアプリ",
   "author": {
     "name": "Westpoint",
     "email": "hello@westpoint.io"
