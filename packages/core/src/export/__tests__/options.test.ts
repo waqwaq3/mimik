@@ -37,6 +37,16 @@ describe('normaliseExportOptions', () => {
     });
   });
 
+  it('defaults the table of contents on, including for settings saved before it existed', () => {
+    expect(DEFAULT_EXPORT_OPTIONS.toc).toBe(true);
+    expect(normaliseExportOptions({ cover: false }).toc).toBe(true);
+    expect(normaliseExportOptions({ toc: 'yes' }).toc).toBe(true);
+  });
+
+  it('respects an explicitly saved table of contents off', () => {
+    expect(normaliseExportOptions({ toc: false }).toc).toBe(false);
+  });
+
   it('rejects an unknown bundle url mode', () => {
     expect(normaliseExportOptions({ bundleUrls: 'everything' }).bundleUrls).toBe(DEFAULT_EXPORT_OPTIONS.bundleUrls);
     expect(normaliseExportOptions({ bundleUrls: 'origin' }).bundleUrls).toBe('origin');

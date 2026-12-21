@@ -58,6 +58,7 @@ export function ExportPreviewModal({ open, onOpenChange, guide, steps, screensho
 
   const toggles: Array<{ key: keyof ExportOptions; label: string; hint: string }> = [
     { key: 'cover', label: i18n.t('exportPreview.cover'), hint: i18n.t('exportPreview.coverHint') },
+    { key: 'toc', label: i18n.t('exportPreview.toc'), hint: i18n.t('exportPreview.tocHint') },
     { key: 'screenshots', label: i18n.t('exportPreview.screenshots'), hint: i18n.t('exportPreview.screenshotsHint') },
     { key: 'stepUrls', label: i18n.t('exportPreview.stepUrls'), hint: i18n.t('exportPreview.stepUrlsHint') },
     {
@@ -66,7 +67,6 @@ export function ExportPreviewModal({ open, onOpenChange, guide, steps, screensho
       hint: i18n.t('exportPreview.stepDescriptionsHint'),
     },
     { key: 'stepNumbers', label: i18n.t('exportPreview.stepNumbers'), hint: i18n.t('exportPreview.stepNumbersHint') },
-    { key: 'toc', label: i18n.t('exportPreview.toc'), hint: i18n.t('exportPreview.tocHint') },
   ];
 
   const modes: Array<{ key: PreviewMode; icon: typeof FileText; label: string }> = [
