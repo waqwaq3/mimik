@@ -73,7 +73,7 @@ export default defineConfig({
       action: {},
       web_accessible_resources: [
         {
-          resources: ["recording-card.html"],
+          resources: ["recording-card.html", "icon128.png"],
           matches: ["<all_urls>"],
           ...(isFirefox ? {} : { use_dynamic_url: true }),
         },
