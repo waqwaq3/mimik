@@ -15,9 +15,10 @@ import { StepNav } from './StepNav';
 
 interface MakeItYoursStepProps extends StepProps {
   extraRows?: ReactNode;
+  nextLabel?: string;
 }
 
-export function MakeItYoursStep({ onNext, onBack, extraRows }: MakeItYoursStepProps) {
+export function MakeItYoursStep({ onNext, onBack, extraRows, nextLabel }: MakeItYoursStepProps) {
   const branding = useBrandingSettings();
   const logoInput = useRef<HTMLInputElement>(null);
 
@@ -70,7 +71,7 @@ export function MakeItYoursStep({ onNext, onBack, extraRows }: MakeItYoursStepPr
           </OnboardingRow>
         </div>
       </OnboardingCard>
-      <StepNav onNext={onNext} onBack={onBack} />
+      <StepNav onNext={onNext} onBack={onBack} nextLabel={nextLabel} />
     </>
   );
 }

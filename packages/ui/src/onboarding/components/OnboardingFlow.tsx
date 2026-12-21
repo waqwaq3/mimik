@@ -1,8 +1,7 @@
-import { localStorage } from '@mimik/core/env';
+import { i18n, localStorage } from '@mimik/core/env';
 import { Fragment, type ReactNode, useEffect, useState } from 'react';
 import { MascotIcon } from '../../common/components/MascotIcon';
 import type { StepProps } from '../types';
-import { LetterStep } from './LetterStep';
 import { MakeItYoursStep } from './MakeItYoursStep';
 import { WelcomeStep } from './WelcomeStep';
 
@@ -15,7 +14,7 @@ interface OnboardingFlowProps {
 
 export function OnboardingFlow({ extraRows, extraStep, aside, onFinish }: OnboardingFlowProps) {
   const [step, setStep] = useState(0);
-  const last = extraStep ? 3 : 2;
+  const last = extraStep ? 2 : 1;
   const next = () => setStep((s) => Math.min(s + 1, last));
   const back = () => setStep((s) => Math.max(s - 1, 0));
 
@@ -27,10 +26,9 @@ export function OnboardingFlow({ extraRows, extraStep, aside, onFinish }: Onboar
     <WelcomeStep key="welcome" onNext={next} />,
     ...(extraStep ? [<Fragment key="extra">{extraStep({ onNext: next, onBack: back })}</Fragment>] : []),
     <Fragment key="make">
-      <MakeItYoursStep onNext={next} onBack={back} extraRows={extraRows} />
+      <MakeItYoursStep onNext={onFinish} onBack={back} extraRows={extraRows} nextLabel={i18n.t('onboarding.openApp')} />
       {aside}
     </Fragment>,
-    <LetterStep key="letter" onFinish={onFinish} />,
   ];
 
   return (
