@@ -201,4 +201,26 @@ describe('exportGuideAsDOCX table of contents', () => {
     expect(xml).toContain('Heading1');
     expect(xml).toContain('Heading2');
   });
+
+  it('prefills static TOC entries without page numbers so Word shows no field-update prompt on open', async () => {
+    const steps = [
+      makeStep({ id: 'h', index: 0, description: 'Section', blockType: 'heading' }),
+      makeStep({ id: 's', index: 1, description: 'Do it' }),
+    ];
+    const blob = await exportGuideAsDOCX(makeGuide(), steps, new Map());
+    const files = await unzipDocx(blob);
+    const xml = strFromU8(files['word/document.xml']!);
+    const settings = files['word/settings.xml'] ? strFromU8(files['word/settings.xml']) : '';
+    expect(settings).not.toContain('updateFields');
+    expect(xml).toContain('TOC \\h \\o');
+    expect(xml).toContain('w:dirty="false"');
+    expect(xml).not.toContain('w:dirty="true"');
+    expect(xml).not.toContain('w:dirty="1"');
+    expect(xml).toContain('>Section</w:t>');
+    expect(xml).toContain('01  Do it');
+    expect(xml).toContain('w:anchor="toc-0"');
+    expect(xml).toContain('w:anchor="toc-1"');
+    expect(xml).toContain('w:name="toc-0"');
+    expect(xml).toContain('w:name="toc-1"');
+  });
 });

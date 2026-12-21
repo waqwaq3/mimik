@@ -1,5 +1,6 @@
 import {
   AlignmentType,
+  Bookmark,
   BorderStyle,
   Document,
   ExternalHyperlink,
@@ -231,12 +232,17 @@ async function buildImageParagraph(
   }
 }
 
-function buildHeadingParagraph(step: Step): Paragraph {
+function buildHeadingParagraph(step: Step, anchor: string): Paragraph {
   return new Paragraph({
     heading: HeadingLevel.HEADING_1,
     border: { bottom: { style: BorderStyle.SINGLE, size: BLOCK_RULE_SIZE, color: INK, space: 4 } },
     children: [
-      new TextRun({ text: step.description, bold: true, color: INK, size: HEADING_SIZE, font: DOCX_FONT_FAMILY }),
+      new Bookmark({
+        id: anchor,
+        children: [
+          new TextRun({ text: step.description, bold: true, color: INK, size: HEADING_SIZE, font: DOCX_FONT_FAMILY }),
+        ],
+      }),
     ],
   });
 }
@@ -285,6 +291,7 @@ async function buildStepParagraphs(
   screenshot: Screenshot | undefined,
   brand: Branding,
   opts: ExportOptions,
+  anchor: string,
 ): Promise<Paragraph[]> {
   const accent = bare(brand.accent);
   const stepNumber = String(number).padStart(2, '0');
@@ -296,8 +303,13 @@ async function buildStepParagraphs(
       border: { top: { style: BorderStyle.SINGLE, size: 6, color: INK, space: 4 } },
       spacing: { before: 120, after: 140 },
       children: [
-        new TextRun({ text: `${stepNumber}  `, bold: true, color: accent, size: 24, font: DOCX_FONT_FAMILY }),
-        new TextRun({ text: step.description, bold: true, color: INK, size: 22, font: DOCX_FONT_FAMILY }),
+        new Bookmark({
+          id: anchor,
+          children: [
+            new TextRun({ text: `${stepNumber}  `, bold: true, color: accent, size: 24, font: DOCX_FONT_FAMILY }),
+            new TextRun({ text: step.description, bold: true, color: INK, size: 22, font: DOCX_FONT_FAMILY }),
+          ],
+        }),
         ...(stepCtx
           ? [
               new TextRun({ text: '   \u00b7   ', color: MUTED, size: 18, font: DOCX_FONT_FAMILY }),
@@ -438,7 +450,16 @@ export async function exportGuideAsDOCX(
         ]
       : [];
   const numbers = stepNumbers(steps);
+  const anchorFor = (index: number) => `toc-${index}`;
   if (opts.toc && steps.length > 0) {
+    const cachedEntries = steps.flatMap((step, index) => {
+      if (step.blockType === 'heading') {
+        return [{ title: step.description.split('\n')[0] ?? '', level: 1, href: anchorFor(index) }];
+      }
+      if (isBlock(step)) return [];
+      const number = String(numbers.get(step.id) ?? 0).padStart(2, '0');
+      return [{ title: `${number}  ${step.description.split('\n')[0] ?? ''}`, level: 2, href: anchorFor(index) }];
+    });
     children.push(
       new Paragraph({
         ...(opts.cover ? { pageBreakBefore: true } : {}),
@@ -447,7 +468,12 @@ export async function exportGuideAsDOCX(
           new TextRun({ text: i18n.t('export.toc'), bold: true, color: INK, size: 32, font: DOCX_FONT_FAMILY }),
         ],
       }),
-      new TableOfContents(i18n.t('export.toc'), { hyperlink: true, headingStyleRange: '1-2' }),
+      new TableOfContents(i18n.t('export.toc'), {
+        hyperlink: true,
+        headingStyleRange: '1-2',
+        cachedEntries,
+        beginDirty: false,
+      }),
     );
   }
 
@@ -456,7 +482,7 @@ export async function exportGuideAsDOCX(
       children.push(new Paragraph({ pageBreakBefore: true, spacing: { after: 120 }, children: [] }));
     }
     if (isBlock(step)) {
-      children.push(step.blockType === 'heading' ? buildHeadingParagraph(step) : buildCalloutTable(step));
+      children.push(step.blockType === 'heading' ? buildHeadingParagraph(step, anchorFor(i)) : buildCalloutTable(step));
       children.push(new Paragraph({ spacing: { after: BLOCK_SPACING_AFTER }, children: [] }));
       continue;
     }
@@ -467,13 +493,13 @@ export async function exportGuideAsDOCX(
         opts.screenshots ? screenshots.get(step.id) : undefined,
         brand,
         opts,
+        anchorFor(i),
       )),
     );
     children.push(new Paragraph({ spacing: { after: 300 }, children: [] }));
   }
 
   const doc = new Document({
-    features: { updateFields: true },
     styles: {
       default: { document: { run: { font: DOCX_FONT_FAMILY } } },
       paragraphStyles: [
