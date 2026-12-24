@@ -112,7 +112,7 @@ function drawBlurRedaction(ctx: Ctx, a: Rect, originX: number, originY: number) 
   );
 }
 
-export function drawCursorMark(ctx: Ctx, x: number, y: number, size: number, color: string) {
+export function drawCursorMark(ctx: Ctx, x: number, y: number, size: number, color: string, rightClick = false) {
   const s = size / 24;
   const pts: [number, number][] = [
     [2, 1],
@@ -130,8 +130,8 @@ export function drawCursorMark(ctx: Ctx, x: number, y: number, size: number, col
     else ctx.lineTo(x + px * s, y + py * s);
   });
   ctx.closePath();
-  ctx.fillStyle = '#FFFFFF';
-  ctx.strokeStyle = color;
+  ctx.fillStyle = rightClick ? '#FFD43D' : '#FFFFFF';
+  ctx.strokeStyle = rightClick ? '#1A1A1A' : color;
   ctx.lineWidth = Math.max(1.5, 1.8 * s);
   ctx.lineJoin = 'round';
   ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
@@ -263,4 +263,28 @@ export function drawAnnotation(ctx: Ctx, a: Annotation, originX: number, originY
       break;
   }
   ctx.restore();
+}
+
+export function drawRightClickLabel(ctx: Ctx, x: number, y: number, size: number) {
+  const label = '右クリック';
+  const fontPx = Math.max(12, size * 0.42);
+  ctx.save();
+  ctx.font = `700 ${fontPx}px 'Yu Gothic', sans-serif`;
+  const w = ctx.measureText(label).width + fontPx * 0.9;
+  const h = fontPx * 1.55;
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+  ctx.shadowBlur = size * 0.08;
+  ctx.shadowOffsetY = size * 0.04;
+  ctx.fillStyle = '#FFD43D';
+  ctx.strokeStyle = '#1A1A1A';
+  ctx.lineWidth = Math.max(1.5, size * 0.05);
+  drawRoundedRect(ctx, x, y, w, h, h / 2);
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.stroke();
+  ctx.fillStyle = '#1A1A1A';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x + fontPx * 0.45, y + h / 2 + 1);
+  ctx.restore();
+  return { width: w, height: h };
 }

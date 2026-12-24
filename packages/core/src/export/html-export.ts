@@ -108,10 +108,19 @@ export async function exportGuideAsHTML(
         ? `<a href="${escapeHtml(ctx.href)}" target="_blank" rel="noopener" style="font-size:14px;font-weight:400;color:${accent};">${escapeHtml(ctx.label)}</a>`
         : `<span style="font-size:14px;font-weight:400;color:${accent};">${escapeHtml(ctx.label)}</span>`;
 
+    const actionMark =
+      step.action === 'input'
+        ? '<span role="img" aria-label="キー入力" title="キー入力" style="display:inline-flex;align-self:center;color:' +
+          accent +
+          ';"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6"/></svg></span>'
+        : step.action === 'auxclick'
+          ? '<span style="align-self:center;background:#FFD43D;color:#1A1A1A;border:1.5px solid #1A1A1A;border-radius:999px;padding:2px 12px;font-size:13px;font-weight:700;white-space:nowrap;">右クリック</span>'
+          : '';
     stepSections.push(`
       <section data-step="${number}" id="step-${number}" style="margin-bottom:13mm;">
         <div style="display:flex;gap:4mm;align-items:baseline;border-top:1px solid #1A1A1A;padding-top:6px;">
           <div style="flex:0 0 auto;font-size:20px;font-weight:700;color:${accent};line-height:1.2;">${stepNumber}</div>
+          ${actionMark}
           <p style="flex:1;min-width:0;margin:0;font-size:18px;font-weight:700;line-height:1.5;color:#1A1A1A;overflow-wrap:anywhere;">${titleHtml(step)}${
             urlHtml ? `<span style="color:#4D4D4D;font-weight:400;"> &nbsp;·&nbsp; </span>${urlHtml}` : ''
           }</p>

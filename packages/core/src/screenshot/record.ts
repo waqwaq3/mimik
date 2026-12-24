@@ -72,6 +72,7 @@ export function screenshotForElement(bytes: ScreenshotBytes, meta: ElementMeta):
           }
         : {}),
       ...(action === 'input' ? { keyboardMark: true } : {}),
+      ...(action === 'auxclick' ? { rightClick: true } : {}),
       target: {
         x: meta.rect.x * ratio,
         y: meta.rect.y * ratio,

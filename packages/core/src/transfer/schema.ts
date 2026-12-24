@@ -192,6 +192,7 @@ function edits(value: unknown, img: { width: number; height: number }): Screensh
   if (kept?.length) result.annotations = kept;
   if (typeof value.cursorMark === 'boolean') result.cursorMark = value.cursorMark;
   if (typeof value.keyboardMark === 'boolean') result.keyboardMark = value.keyboardMark;
+  if (typeof value.rightClick === 'boolean') result.rightClick = value.rightClick;
   const alt = str(value.alt);
   if (alt) result.alt = alt;
   return Object.keys(result).length > 0 ? result : undefined;

@@ -44,6 +44,11 @@ describe('screenshotForElement', () => {
     expect(screenshotForElement({ ...bytes, action: 'click' }, meta).edits?.keyboardMark).toBeUndefined();
   });
 
+  it('marks right-click steps', () => {
+    expect(screenshotForElement({ ...bytes, action: 'auxclick' }, meta).edits?.rightClick).toBe(true);
+    expect(screenshotForElement({ ...bytes, action: 'click' }, meta).edits?.rightClick).toBeUndefined();
+  });
+
   it('prefers the configured target colour', () => {
     expect(screenshotForElement({ ...bytes, targetColor: '#F43F5E' }, meta).edits?.target?.color).toBe('#F43F5E');
   });

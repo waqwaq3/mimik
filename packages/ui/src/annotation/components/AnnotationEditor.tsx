@@ -7,6 +7,7 @@ import {
   drawAnnotation,
   drawCursorMark,
   drawKeyboardMark,
+  drawRightClickLabel,
   drawRoundedRect,
   KEYBOARD_MARK_SIZE,
   TARGET_PAD,
@@ -358,7 +359,7 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
     const targetAnnotation = annotations.find((a) => a.id === TARGET_ID);
     const markColor = targetAnnotation?.type === 'target' ? targetAnnotation.color : defaultTargetColor;
     const ratio = screenshot.pixelRatio || 1;
-    if (cursorMark && screenshot.clickPoint && targetAnnotation?.type === 'target') {
+    if (cursorMark && !keyboardMark && screenshot.clickPoint && targetAnnotation?.type === 'target') {
       const size = CURSOR_MARK_SIZE * ratio;
       drawCursorMark(
         ctx,
@@ -366,11 +367,26 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
         Math.max(0, Math.min(targetAnnotation.y + targetAnnotation.h + TARGET_PAD + 2, canvas.height - size)),
         size,
         markColor,
+        screenshot.edits?.rightClick === true,
       );
+      if (screenshot.edits?.rightClick) {
+        drawRightClickLabel(
+          ctx,
+          Math.max(
+            0,
+            Math.min(targetAnnotation.x + targetAnnotation.w + TARGET_PAD + 2 + size * 0.75, canvas.width - size * 2.6),
+          ),
+          Math.max(
+            0,
+            Math.min(targetAnnotation.y + targetAnnotation.h + TARGET_PAD + 2 - size * 0.15, canvas.height - size),
+          ),
+          size,
+        );
+      }
     }
     if (keyboardMark && targetAnnotation?.type === 'target') {
       const size = KEYBOARD_MARK_SIZE * ratio;
-      const cursorSpace = cursorMark && screenshot.clickPoint ? CURSOR_MARK_SIZE * ratio + 10 : 0;
+      const cursorSpace = 0;
       drawKeyboardMark(
         ctx,
         Math.max(
@@ -449,6 +465,7 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
     keyboardMark,
     screenshot.clickPoint,
     screenshot.pixelRatio,
+    screenshot.edits?.rightClick,
     defaultTargetColor,
   ]);
 

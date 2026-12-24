@@ -57,7 +57,9 @@ export async function exportGuideAsHTMLSlides(
     const actionMark =
       step.action === 'input'
         ? '<span class="action-mark" role="img" aria-label="キー入力"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6"/></svg></span>'
-        : '';
+        : step.action === 'auxclick'
+          ? '<span class="right-chip">右クリック</span>'
+          : '';
     slides.push(`<section class="slide">
       <div class="step-head"><span class="step-num">${String(number).padStart(2, '0')}</span>${actionMark}<p class="step-title">${escapeHtml(step.description)}</p></div>
       ${imgHtml}
@@ -76,43 +78,46 @@ export async function exportGuideAsHTMLSlides(
   <title>${escapeHtml(guide.title)}</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    :root { --ink: ${EXPORT_THEME.ink}; --muted: ${EXPORT_THEME.muted}; --hair: ${EXPORT_THEME.hair}; --accent: ${accent}; --accent-ink: #FFFFFF; --surface: #FFFFFF; --bg: #F2F2F2; --focus: #FFD43D; }
-    body { font-family: 'Yu Gothic', 'YuGothic', 'BIZ UDPGothic', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif; color: var(--ink); background: var(--bg); font-size: ${EXPORT_THEME.bodyFontPx}px; line-height: ${EXPORT_THEME.bodyLineHeight}; letter-spacing: ${EXPORT_THEME.bodyLetterSpacingEm}em; }
+    :root { --ink: ${EXPORT_THEME.ink}; --muted: ${EXPORT_THEME.muted}; --hair: ${EXPORT_THEME.hair}; --accent: ${accent}; --accent-ink: #FFFFFF; --surface: #FFFFFF; --bg: #F2F2F2; --focus: #FFD43D; --md-primary: ${accent}; --md-on-primary: #FFFFFF; --md-primary-container: #E8ECFF; --md-on-primary-container: ${accent}; --md-surface: #FEFBFF; --md-surface-container: #F3EDF7; --md-surface-container-high: #ECE6F0; --md-on-surface: #1D1B20; --md-on-surface-variant: #49454F; --md-outline: #79747E; --md-outline-variant: #CAC4D0; --md-elevation-1: 0 1px 2px rgba(0,0,0,.3), 0 1px 3px 1px rgba(0,0,0,.15); --md-elevation-2: 0 1px 2px rgba(0,0,0,.3), 0 2px 6px 2px rgba(0,0,0,.15); --md-elevation-3: 0 4px 8px 3px rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3); }
+    body { font-family: 'Yu Gothic', 'YuGothic', 'BIZ UDPGothic', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif; color: var(--ink); background: var(--md-surface-container); font-size: ${EXPORT_THEME.bodyFontPx}px; line-height: ${EXPORT_THEME.bodyLineHeight}; letter-spacing: ${EXPORT_THEME.bodyLetterSpacingEm}em; }
     #progressBar { position: fixed; top: 0; left: 0; right: 0; height: 6px; background: #D3E3FD; z-index: 30; }
     #progressFill { height: 100%; width: 0; background: var(--accent); border-radius: 0 999px 999px 0; transition: width .3s cubic-bezier(.2,0,0,1); }
-    header.top { position: fixed; top: 6px; left: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: var(--surface); box-shadow: 0 1px 3px rgba(60,64,67,.25); }
+    header.top { position: fixed; top: 6px; left: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: var(--md-surface-container); color: var(--md-on-surface); box-shadow: var(--md-elevation-1); }
     header.top .doc-title { flex: 1; font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     header.top .progress { font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
-    .slide { display: none; max-width: 1280px; margin: 88px auto 104px; padding: 32px 36px; background: var(--surface); border-radius: 16px; min-height: 72vh; cursor: pointer; box-shadow: 0 1px 2px rgba(60,64,67,.3), 0 8px 24px 4px rgba(60,64,67,.15); }
+    .slide { display: none; max-width: 1280px; margin: 88px auto 104px; padding: 32px 36px; background: var(--md-surface); color: var(--md-on-surface); border-radius: 28px; min-height: 72vh; cursor: pointer; box-shadow: var(--md-elevation-2); }
     .slide.active { display: block; }
     .cover h1 { font-size: 38px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
     .cover .desc { font-size: 16px; color: var(--muted); margin-top: 16px; white-space: pre-wrap; }
     .cover .meta { margin-top: 32px; color: var(--muted); }
     .cover .hint { display: inline-block; margin-top: 48px; padding: 12px 28px; background: var(--accent); color: #FFFFFF; font-weight: 700; border-radius: 999px; box-shadow: 0 2px 6px rgba(60,64,67,.35); }
     .heading h2 { font-size: 30px; font-weight: 700; padding-bottom: 12px; border-bottom: 3px solid var(--ink); white-space: pre-wrap; }
-    .step-head { display: flex; gap: 14px; align-items: center; border-top: 1px solid var(--ink); padding-top: 12px; margin-bottom: 16px; }
+    .step-head { display: flex; gap: 14px; align-items: center; padding: 16px 20px; margin-bottom: 20px; background: var(--md-surface-container); border-radius: 20px; }
     .step-num { font-size: 22px; font-weight: 700; background: var(--accent); color: #FFFFFF; border-radius: 999px; padding: 4px 16px; font-variant-numeric: tabular-nums; box-shadow: 0 2px 5px rgba(60,64,67,.35); }
-    .action-mark { display: inline-flex; color: var(--accent); }
+    .action-mark { display: inline-flex; color: var(--md-primary); background: var(--md-primary-container); border-radius: 12px; padding: 6px; }
+    .right-chip { background: #FFD43D; color: #1A1A1A; border: 1.5px solid #1A1A1A; border-radius: 999px; padding: 4px 16px; font-size: 14px; font-weight: 700; white-space: nowrap; box-shadow: var(--md-elevation-1); }
     .step-title { flex: 1; font-size: 20px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
     .shot { border: 2px solid ${EXPORT_THEME.screenshotBorder}; border-radius: 12px; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 1px 3px rgba(60,64,67,.25); }
     .shot img { display: block; width: 100%; max-height: 72vh; object-fit: contain; }
     .callout { padding: 18px 22px; border-radius: 8px; }
     .callout p { font-size: 18px; white-space: pre-wrap; }
-    nav.bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; align-items: center; justify-content: center; padding: 12px; background: var(--surface); border-top: 1px solid var(--hair); box-shadow: 0 -2px 10px rgba(26,26,26,.08); }
-    nav.bar button { font: inherit; font-size: 15px; font-weight: 700; line-height: 1.4; padding: 10px 24px; border: none; border-radius: 999px; background: #E8ECFF; color: var(--accent); cursor: pointer; box-shadow: 0 1px 2px rgba(60,64,67,.3); transition: box-shadow .15s, background .15s; }
+    nav.bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; align-items: center; justify-content: center; padding: 12px; background: var(--md-surface-container); box-shadow: var(--md-elevation-2); }
+    nav.bar button { font: inherit; font-size: 15px; font-weight: 700; line-height: 1.4; padding: 12px 28px; border: none; border-radius: 999px; background: var(--md-primary-container); color: var(--md-on-primary-container); cursor: pointer; box-shadow: var(--md-elevation-1); transition: box-shadow .2s cubic-bezier(.2,0,0,1), background .2s; }
+    nav.bar button:active:not(:disabled) { box-shadow: var(--md-elevation-1); filter: brightness(.94); }
     nav.bar button:hover:not(:disabled) { box-shadow: 0 2px 6px rgba(60,64,67,.35); }
-    nav.bar button.primary { background: var(--accent); color: var(--accent-ink); }
+    nav.bar button.primary { background: var(--md-primary); color: var(--md-on-primary); padding: 14px 36px; box-shadow: var(--md-elevation-2); }
     nav.bar button:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
     nav.bar button:disabled { opacity: .35; cursor: default; }
     button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 5px var(--ink); }
     #toc { display: none; position: fixed; inset: 0; background: rgba(26,26,26,.5); z-index: 40; }
     #toc.open { display: block; }
-    #toc .panel { max-width: 640px; max-height: 84vh; overflow: auto; margin: 6vh auto; background: var(--surface); padding: 28px 32px; border-radius: 24px; box-shadow: 0 8px 28px rgba(60,64,67,.35); }
+    #toc .panel { max-width: 640px; max-height: 84vh; overflow: auto; margin: 6vh auto; background: var(--md-surface-container-high); color: var(--md-on-surface); padding: 28px 32px; border-radius: 28px; box-shadow: var(--md-elevation-3); }
     #toc h2 { font-size: 20px; margin-bottom: 14px; }
     #toc ol { list-style: none; }
     #toc li button { font: inherit; display: block; width: 100%; text-align: left; padding: 10px 12px; border: none; border-bottom: 1px solid var(--hair); background: none; cursor: pointer; overflow-wrap: anywhere; }
-    #toc li button:hover { background: #E8ECFF; }
-    #toc li button[aria-current="true"] { background: #E8ECFF; font-weight: 700; box-shadow: inset 4px 0 0 var(--accent); }
+    #toc li button { border-radius: 12px; }
+    #toc li button:hover { background: var(--md-primary-container); }
+    #toc li button[aria-current="true"] { background: var(--md-primary-container); color: var(--md-on-primary-container); font-weight: 700; }
     @media (prefers-reduced-motion: reduce) { #progressFill { transition: none; } }
   </style>
 </head>

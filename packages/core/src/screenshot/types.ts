@@ -152,6 +152,7 @@ export interface ScreenshotEdits {
   target?: ClickTarget | null;
   cursorMark?: boolean;
   keyboardMark?: boolean;
+  rightClick?: boolean;
   annotations?: Annotation[];
   alt?: string;
 }
