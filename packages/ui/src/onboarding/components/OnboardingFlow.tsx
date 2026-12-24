@@ -1,5 +1,6 @@
 import { i18n, localStorage } from '@mimik/core/env';
 import { Fragment, type ReactNode, useEffect, useState } from 'react';
+import { MascotIcon } from '../../common/components/MascotIcon';
 import type { StepProps } from '../types';
 import { MakeItYoursStep } from './MakeItYoursStep';
 import { WelcomeStep } from './WelcomeStep';
@@ -32,7 +33,10 @@ export function OnboardingFlow({ extraRows, extraStep, aside, onFinish }: Onboar
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <header className="flex items-center gap-2 px-6 pt-5 text-[17px] font-bold">手順書作成支援アプリ</header>
+      <header className="flex items-center gap-2 px-6 pt-5 text-[17px] font-bold">
+        <MascotIcon size={32} />
+        手順書作成支援アプリ
+      </header>
       <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col justify-center gap-3.5 px-4 py-6">
         {steps[step]}
       </main>
