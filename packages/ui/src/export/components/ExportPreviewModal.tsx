@@ -78,6 +78,7 @@ export function ExportPreviewModal({ open, onOpenChange, guide, steps, screensho
     { key: 'pdf', icon: FileDown, label: i18n.t('exportMenu.pdf') },
     { key: 'docx', icon: FileText, label: i18n.t('exportMenu.docx') },
     { key: 'html', icon: FileCode, label: i18n.t('exportMenu.html') },
+    { key: 'html-slides', icon: FileCode, label: i18n.t('exportMenu.htmlSlides') },
     { key: 'markdown', icon: FileText, label: i18n.t('exportMenu.markdown') },
     { key: 'gif', icon: FileImage, label: i18n.t('exportMenu.gif') },
     ...(video.supported ? [{ key: 'video' as const, icon: Video, label: i18n.t('exportMenu.video') }] : []),

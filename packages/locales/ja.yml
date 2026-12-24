@@ -671,6 +671,7 @@ videoPlayer:
 exportMenu:
   docx: DOCX
   html: HTML
+  htmlSlides: "HTML（クリックで進む）"
   markdown: Markdown
   pdf: PDF
   gif: GIF

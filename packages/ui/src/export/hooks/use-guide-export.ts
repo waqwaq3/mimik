@@ -7,7 +7,7 @@ import type { Guide, Screenshot, Step } from '@mimik/core/guides/types';
 import { BUNDLE_EXTENSION } from '@mimik/core/transfer/schema';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-export type ExportFormat = 'bundle' | 'docx' | 'gif' | 'html' | 'markdown' | 'pdf' | 'video';
+export type ExportFormat = 'bundle' | 'docx' | 'gif' | 'html' | 'html-slides' | 'markdown' | 'pdf' | 'video';
 
 export interface GuideExport {
   html: string;
@@ -24,6 +24,25 @@ interface Params {
   steps: Step[];
   screenshots: Map<string, Screenshot>;
   options: ExportOptions;
+}
+
+async function runHtmlExport(
+  format: 'html' | 'html-slides',
+  guide: Guide,
+  steps: Step[],
+  screenshots: Map<string, Screenshot>,
+  options: ExportOptions,
+): Promise<void> {
+  const built =
+    format === 'html'
+      ? await exportGuideAsHTML(guide, steps, screenshots, options)
+      : await (await import('@mimik/core/export/html-slides-export')).exportGuideAsHTMLSlides(
+          guide,
+          steps,
+          screenshots,
+          options,
+        );
+  downloadText(built, safeFilename(guide.title, 'html'), 'text/html');
 }
 
 export function useGuideExport({ active, guide, steps, screenshots, options }: Params): GuideExport {
@@ -66,9 +85,8 @@ export function useGuideExport({ active, guide, steps, screenshots, options }: P
   const run = async (format: ExportFormat) => {
     setRunning(format);
     try {
-      if (format === 'html') {
-        const built = await exportGuideAsHTML(guide, steps, screenshots, options);
-        downloadText(built, safeFilename(guide.title, 'html'), 'text/html');
+      if (format === 'html' || format === 'html-slides') {
+        await runHtmlExport(format, guide, steps, screenshots, options);
       } else if (format === 'pdf') {
         downloadBlob(await exportGuideAsPDF(guide, steps, screenshots, options), safeFilename(guide.title, 'pdf'));
       } else if (format === 'docx') {
