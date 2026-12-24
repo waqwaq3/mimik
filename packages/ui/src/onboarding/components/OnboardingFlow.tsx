@@ -26,8 +26,13 @@ export function OnboardingFlow({ extraRows, extraStep, aside, onFinish }: Onboar
     <WelcomeStep key="welcome" onNext={next} />,
     ...(extraStep ? [<Fragment key="extra">{extraStep({ onNext: next, onBack: back })}</Fragment>] : []),
     <Fragment key="make">
-      <MakeItYoursStep onNext={onFinish} onBack={back} extraRows={extraRows} nextLabel={i18n.t('onboarding.openApp')} />
-      {aside}
+      <MakeItYoursStep
+        onNext={onFinish}
+        onBack={back}
+        extraRows={extraRows}
+        aside={aside}
+        nextLabel={i18n.t('onboarding.openApp')}
+      />
     </Fragment>,
   ];
 

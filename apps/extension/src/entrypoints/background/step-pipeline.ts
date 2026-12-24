@@ -19,7 +19,7 @@ interface Shot {
   src: string;
 }
 
-async function takeScreenshot(stepId: string, meta: ElementMeta, tabId?: number): Promise<Shot> {
+async function takeScreenshot(stepId: string, meta: ElementMeta, tabId?: number, action?: string): Promise<Shot> {
   try {
     const { targetColor } = await localStorage.get(['targetColor']);
     cardFeed.setBusy(true);
@@ -37,6 +37,7 @@ async function takeScreenshot(stepId: string, meta: ElementMeta, tabId?: number)
         width: img.width,
         height: img.height,
         targetColor: targetColor as string,
+        action,
       },
       meta,
     );
@@ -65,7 +66,7 @@ export async function handleCaptureStep(
 
   const stepUrl = tabUrl || snap.context.currentUrl;
   const stepId = crypto.randomUUID();
-  const shot = await takeScreenshot(stepId, data.elementMeta, tabId);
+  const shot = await takeScreenshot(stepId, data.elementMeta, tabId, data.action);
 
   try {
     const written = await writeStep({

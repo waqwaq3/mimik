@@ -39,6 +39,11 @@ describe('screenshotForElement', () => {
     });
   });
 
+  it('marks input steps for the keyboard mark', () => {
+    expect(screenshotForElement({ ...bytes, action: 'input' }, meta).edits?.keyboardMark).toBe(true);
+    expect(screenshotForElement({ ...bytes, action: 'click' }, meta).edits?.keyboardMark).toBeUndefined();
+  });
+
   it('prefers the configured target colour', () => {
     expect(screenshotForElement({ ...bytes, targetColor: '#F43F5E' }, meta).edits?.target?.color).toBe('#F43F5E');
   });

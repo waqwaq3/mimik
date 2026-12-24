@@ -148,6 +148,7 @@ function annotations(value: unknown): Annotation[] | undefined {
           positive(a.size) !== undefined
         );
       case 'cursor':
+      case 'keyboard':
         return (
           bounded(a.x) !== undefined &&
           bounded(a.y) !== undefined &&
@@ -190,6 +191,7 @@ function edits(value: unknown, img: { width: number; height: number }): Screensh
   const kept = list?.filter((a) => !isOffImage(a, img)).map((a) => keepInside(a, img));
   if (kept?.length) result.annotations = kept;
   if (typeof value.cursorMark === 'boolean') result.cursorMark = value.cursorMark;
+  if (typeof value.keyboardMark === 'boolean') result.keyboardMark = value.keyboardMark;
   const alt = str(value.alt);
   if (alt) result.alt = alt;
   return Object.keys(result).length > 0 ? result : undefined;

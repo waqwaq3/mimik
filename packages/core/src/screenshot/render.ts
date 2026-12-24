@@ -1,5 +1,12 @@
 import type { Screenshot, ScreenshotBounds } from '@/core/guides/types';
-import { CURSOR_MARK_SIZE, drawAnnotation, drawCursorMark } from './draw';
+import {
+  CURSOR_MARK_SIZE,
+  drawAnnotation,
+  drawCursorMark,
+  drawKeyboardMark,
+  KEYBOARD_MARK_SIZE,
+  TARGET_PAD,
+} from './draw';
 import { resolveTarget, resolveViewport } from './geometry';
 
 interface RenderOptions {
@@ -48,15 +55,25 @@ export async function renderScreenshot(screenshot: Screenshot, opts: RenderOptio
     );
   }
 
+  const ratio = screenshot.pixelRatio || 1;
   if (target && screenshot.clickPoint && screenshot.edits?.cursorMark !== false) {
-    const ratio = screenshot.pixelRatio || 1;
-    drawCursorMark(
-      ctx,
-      screenshot.clickPoint.x * ratio,
-      screenshot.clickPoint.y * ratio,
-      CURSOR_MARK_SIZE * ratio,
-      target.color,
+    // 枠の右下の外側に置き、要素や枠に被らないようにする
+    const size = CURSOR_MARK_SIZE * ratio;
+    const x = Math.min(target.x + target.width + TARGET_PAD + 2, viewport.x + viewport.width - size * 0.7);
+    const y = Math.min(target.y + target.height + TARGET_PAD + 2, viewport.y + viewport.height - size);
+    drawCursorMark(ctx, Math.max(viewport.x, x), Math.max(viewport.y, y), size, target.color);
+  }
+
+  if (target && screenshot.edits?.keyboardMark) {
+    const size = KEYBOARD_MARK_SIZE * ratio;
+    const cursorSpace =
+      screenshot.clickPoint && screenshot.edits?.cursorMark !== false ? CURSOR_MARK_SIZE * ratio + 10 : 0;
+    const x = Math.min(
+      target.x + target.width + TARGET_PAD + 2 - size * 1.5 - cursorSpace,
+      viewport.x + viewport.width - size * 1.5,
     );
+    const y = Math.min(target.y + target.height + TARGET_PAD + 2, viewport.y + viewport.height - size);
+    drawKeyboardMark(ctx, Math.max(viewport.x, x), Math.max(viewport.y, y), size, target.color);
   }
 
   const only = opts.annotations ?? 'all';

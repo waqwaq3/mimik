@@ -34,6 +34,7 @@ export class DesktopCaptureSink {
           targetColor,
           zoom: 'click',
           zoomLevel: data.zoomLevel,
+          action: data.action,
         },
         meta,
       );

@@ -425,3 +425,13 @@ describe('drawAnnotation cursor', () => {
     expect(r.count('stroke')).toBe(1);
   });
 });
+
+describe('drawAnnotation keyboard', () => {
+  it('draws a keyboard mark with keys', () => {
+    const r = recorder();
+    drawAnnotation(r.ctx, { id: 'k', type: 'keyboard', x: 30, y: 40, size: 44, color: '#FF006E' }, 0, 0);
+    expect(r.count('fill')).toBe(1);
+    expect(r.count('stroke')).toBe(1);
+    expect(r.count('fillRect')).toBe(9);
+  });
+});

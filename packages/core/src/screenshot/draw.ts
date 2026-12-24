@@ -7,6 +7,7 @@ export const TARGET_STROKE = 3.5;
 export const TARGET_RADIUS = 6;
 export const TARGET_PAD = 4;
 export const CURSOR_MARK_SIZE = 36;
+export const KEYBOARD_MARK_SIZE = 44;
 
 export function drawRoundedRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
@@ -142,6 +143,32 @@ export function drawCursorMark(ctx: Ctx, x: number, y: number, size: number, col
   ctx.restore();
 }
 
+export function drawKeyboardMark(ctx: Ctx, x: number, y: number, size: number, color: string) {
+  const w = size * 1.5;
+  const h = size;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+  ctx.shadowBlur = size * 0.08;
+  ctx.shadowOffsetY = size * 0.04;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1.5, size * 0.06);
+  drawRoundedRect(ctx, x, y, w, h, size * 0.18);
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.stroke();
+  ctx.fillStyle = color;
+  const keyW = w * 0.14;
+  const keyH = h * 0.16;
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 4; col++) {
+      ctx.fillRect(x + w * 0.1 + col * w * 0.21, y + h * (0.18 + row * 0.28), keyW, keyH);
+    }
+  }
+  ctx.fillRect(x + w * 0.28, y + h * 0.74, w * 0.44, keyH);
+  ctx.restore();
+}
+
 export function drawAnnotation(ctx: Ctx, a: Annotation, originX: number, originY: number) {
   ctx.save();
   switch (a.type) {
@@ -222,6 +249,9 @@ export function drawAnnotation(ctx: Ctx, a: Annotation, originX: number, originY
       break;
     case 'cursor':
       drawCursorMark(ctx, a.x, a.y, a.size, a.color);
+      break;
+    case 'keyboard':
+      drawKeyboardMark(ctx, a.x, a.y, a.size, a.color);
       break;
     case 'redact':
       if (a.style === 'solid') {

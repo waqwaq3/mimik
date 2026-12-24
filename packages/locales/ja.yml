@@ -552,6 +552,8 @@ annotationEditor:
   toolBox: "四角形"
   toolCursor: "カーソルマーク"
   cursorMark: "クリック位置のカーソルマーク"
+  toolKeyboard: "キーボードマーク"
+  keyboardMark: "キー入力のキーボードマーク"
   toolArrow: "矢印"
   toolText: "テキスト"
   toolSelect: "選択"
