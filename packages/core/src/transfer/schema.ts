@@ -147,6 +147,13 @@ function annotations(value: unknown): Annotation[] | undefined {
           typeof a.color === 'string' &&
           positive(a.size) !== undefined
         );
+      case 'cursor':
+        return (
+          bounded(a.x) !== undefined &&
+          bounded(a.y) !== undefined &&
+          positive(a.size) !== undefined &&
+          typeof a.color === 'string'
+        );
       case 'freehand':
         return (
           Array.isArray(a.points) &&
@@ -182,6 +189,7 @@ function edits(value: unknown, img: { width: number; height: number }): Screensh
   const list = annotations(value.annotations);
   const kept = list?.filter((a) => !isOffImage(a, img)).map((a) => keepInside(a, img));
   if (kept?.length) result.annotations = kept;
+  if (typeof value.cursorMark === 'boolean') result.cursorMark = value.cursorMark;
   const alt = str(value.alt);
   if (alt) result.alt = alt;
   return Object.keys(result).length > 0 ? result : undefined;

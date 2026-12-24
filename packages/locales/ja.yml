@@ -382,6 +382,7 @@ confirmDelete:
   confirm: "完全に削除"
 
 editor:
+  keyboardStep: "キー入力ステップ"
   guideHost: "ウェブサイトのアドレス"
   guideHostInvalid: "https://example.com のようなウェブアドレスを入力してください"
   backToLibrary: "ライブラリに戻る"
@@ -549,6 +550,8 @@ screenshotView:
 annotationEditor:
   title: "スクリーンショットを編集"
   toolBox: "四角形"
+  toolCursor: "カーソルマーク"
+  cursorMark: "クリック位置のカーソルマーク"
   toolArrow: "矢印"
   toolText: "テキスト"
   toolSelect: "選択"

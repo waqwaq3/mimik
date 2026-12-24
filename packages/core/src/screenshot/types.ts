@@ -140,6 +140,7 @@ export type Annotation =
       lineHeight?: number;
     }
   | { id: string; type: 'freehand'; points: number[]; color: string; lineWidth?: LineWidth }
+  | { id: string; type: 'cursor'; x: number; y: number; size: number; color: string }
   | { id: string; type: 'redact'; x: number; y: number; w: number; h: number; style: 'blur' | 'solid' }
   | { id: string; type: 'target'; x: number; y: number; w: number; h: number; color: string; border: TargetBorder };
 
@@ -148,6 +149,7 @@ export interface ScreenshotEdits {
   zoomLevel?: number;
   zoomAuto?: boolean;
   target?: ClickTarget | null;
+  cursorMark?: boolean;
   annotations?: Annotation[];
   alt?: string;
 }

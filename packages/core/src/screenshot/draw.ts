@@ -4,8 +4,9 @@ import { DEFAULT_LINE_HEIGHT, FONT_FAMILIES, LINE_WIDTHS } from './types';
 export type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 export const TARGET_STROKE = 3.5;
-export const TARGET_RADIUS = 12;
-export const TARGET_PAD = 6;
+export const TARGET_RADIUS = 6;
+export const TARGET_PAD = 4;
+export const CURSOR_MARK_SIZE = 36;
 
 export function drawRoundedRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
@@ -110,6 +111,37 @@ function drawBlurRedaction(ctx: Ctx, a: Rect, originX: number, originY: number) 
   );
 }
 
+export function drawCursorMark(ctx: Ctx, x: number, y: number, size: number, color: string) {
+  const s = size / 24;
+  const pts: [number, number][] = [
+    [2, 1],
+    [2, 19],
+    [6.5, 15],
+    [9.5, 21.5],
+    [12.5, 20],
+    [9.5, 13.8],
+    [15.5, 13.8],
+  ];
+  ctx.save();
+  ctx.beginPath();
+  pts.forEach(([px, py], i) => {
+    if (i === 0) ctx.moveTo(x + px * s, y + py * s);
+    else ctx.lineTo(x + px * s, y + py * s);
+  });
+  ctx.closePath();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1.5, 1.8 * s);
+  ctx.lineJoin = 'round';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+  ctx.shadowBlur = 3 * s;
+  ctx.shadowOffsetY = 1.5 * s;
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.stroke();
+  ctx.restore();
+}
+
 export function drawAnnotation(ctx: Ctx, a: Annotation, originX: number, originY: number) {
   ctx.save();
   switch (a.type) {
@@ -187,6 +219,9 @@ export function drawAnnotation(ctx: Ctx, a: Annotation, originX: number, originY
       ctx.moveTo(a.points[0]!, a.points[1]!);
       for (let i = 2; i < a.points.length; i += 2) ctx.lineTo(a.points[i]!, a.points[i + 1]!);
       ctx.stroke();
+      break;
+    case 'cursor':
+      drawCursorMark(ctx, a.x, a.y, a.size, a.color);
       break;
     case 'redact':
       if (a.style === 'solid') {

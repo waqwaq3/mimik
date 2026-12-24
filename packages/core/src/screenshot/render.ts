@@ -1,5 +1,5 @@
 import type { Screenshot, ScreenshotBounds } from '@/core/guides/types';
-import { drawAnnotation } from './draw';
+import { CURSOR_MARK_SIZE, drawAnnotation, drawCursorMark } from './draw';
 import { resolveTarget, resolveViewport } from './geometry';
 
 interface RenderOptions {
@@ -45,6 +45,17 @@ export async function renderScreenshot(screenshot: Screenshot, opts: RenderOptio
       },
       viewport.x,
       viewport.y,
+    );
+  }
+
+  if (target && screenshot.clickPoint && screenshot.edits?.cursorMark !== false) {
+    const ratio = screenshot.pixelRatio || 1;
+    drawCursorMark(
+      ctx,
+      screenshot.clickPoint.x * ratio,
+      screenshot.clickPoint.y * ratio,
+      CURSOR_MARK_SIZE * ratio,
+      target.color,
     );
   }
 

@@ -148,6 +148,8 @@ export function annotationBounds(a: Annotation): ScreenshotBounds {
         width: a.w ?? a.text.length * a.size * 0.6,
         height: a.h ?? a.size * 1.4,
       };
+    case 'cursor':
+      return { x: a.x, y: a.y, width: a.size * 0.7, height: a.size };
     case 'freehand': {
       const xs = a.points.filter((_, i) => i % 2 === 0);
       const ys = a.points.filter((_, i) => i % 2 === 1);
@@ -175,6 +177,7 @@ export function moveAnnotation(a: Annotation, dx: number, dy: number): Annotatio
     case 'redact':
     case 'target':
     case 'text':
+    case 'cursor':
       return { ...a, x: a.x + dx, y: a.y + dy };
     case 'arrow':
       return { ...a, x1: a.x1 + dx, y1: a.y1 + dy, x2: a.x2 + dx, y2: a.y2 + dy };
@@ -210,6 +213,7 @@ export function keepInside(a: Annotation, img: ImageSize): Annotation {
     case 'freehand':
       return { ...moved, points: moved.points.map((p, i) => clamp(p, 0, i % 2 === 0 ? img.width : img.height)) };
     case 'text':
+    case 'cursor':
       return moved;
   }
 }
@@ -217,6 +221,11 @@ export function keepInside(a: Annotation, img: ImageSize): Annotation {
 export function resizeAnnotation(a: Annotation, handle: Handle, dx: number, dy: number): Annotation {
   const left = handle === 'nw' || handle === 'sw';
   const top = handle === 'nw' || handle === 'ne';
+
+  if (a.type === 'cursor') {
+    const height = Math.max(MIN_ANNOTATION, top ? a.size - dy : a.size + dy);
+    return { ...a, y: top ? a.y + dy : a.y, size: height };
+  }
 
   if (a.type === 'text') {
     const b = annotationBounds(a);

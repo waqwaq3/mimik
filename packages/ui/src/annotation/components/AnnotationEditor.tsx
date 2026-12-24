@@ -2,7 +2,15 @@ import { i18n, localStorage } from '@mimik/core/env';
 import { updateScreenshotEdits } from '@mimik/core/guides/service';
 import type { Screenshot, ScreenshotBounds } from '@mimik/core/guides/types';
 import { shadeOf } from '@mimik/core/screenshot/color';
-import { drawAnnotation, drawRoundedRect, TARGET_PAD, TARGET_RADIUS, TARGET_STROKE } from '@mimik/core/screenshot/draw';
+import {
+  CURSOR_MARK_SIZE,
+  drawAnnotation,
+  drawCursorMark,
+  drawRoundedRect,
+  TARGET_PAD,
+  TARGET_RADIUS,
+  TARGET_STROKE,
+} from '@mimik/core/screenshot/draw';
 import {
   annotationBounds,
   clamp,
@@ -138,6 +146,7 @@ const TOOLS: { id: EditorTool; icon: ComponentType<{ size?: number }>; labelKey:
   { id: 'arrow', icon: ArrowUpRight, labelKey: 'annotationEditor.toolArrow' },
   { id: 'line', icon: Minus, labelKey: 'annotationEditor.toolLine' },
   { id: 'text', icon: Type, labelKey: 'annotationEditor.toolText' },
+  { id: 'cursor', icon: MousePointerClick, labelKey: 'annotationEditor.toolCursor' },
   { id: 'redact', icon: EyeOff, labelKey: 'annotationEditor.toolRedact' },
 ];
 
@@ -166,6 +175,7 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
   const [bitmap, setBitmap] = useState<ImageBitmap | null>(null);
   const [saving, setSaving] = useState(false);
   const [defaultTargetColor, setDefaultTargetColor] = useState(DEFAULT_TARGET_COLOR);
+  const [cursorMark, setCursorMark] = useState(screenshot.edits?.cursorMark !== false);
 
   const [fill] = useState('transparent');
   const [lineWidth] = useState<LineWidth>('ms');
@@ -340,6 +350,17 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
       }
       drawAnnotation(ctx, a, 0, 0);
     }
+    if (cursorMark && screenshot.clickPoint) {
+      const ratio = screenshot.pixelRatio || 1;
+      const targetAnnotation = annotations.find((a) => a.id === TARGET_ID);
+      drawCursorMark(
+        ctx,
+        screenshot.clickPoint.x * ratio,
+        screenshot.clickPoint.y * ratio,
+        CURSOR_MARK_SIZE * ratio,
+        targetAnnotation?.type === 'target' ? targetAnnotation.color : defaultTargetColor,
+      );
+    }
     if (gesture.draft) {
       ctx.save();
       ctx.globalAlpha = 0.7;
@@ -391,7 +412,20 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
       }
       ctx.restore();
     }
-  }, [annotations, gesture.draft, gesture.cropDraft, selectedId, bitmap, getScale, mode, viewport]);
+  }, [
+    annotations,
+    gesture.draft,
+    gesture.cropDraft,
+    selectedId,
+    bitmap,
+    getScale,
+    mode,
+    viewport,
+    cursorMark,
+    screenshot.clickPoint,
+    screenshot.pixelRatio,
+    defaultTargetColor,
+  ]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -446,6 +480,19 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
     setSelectedId(null);
 
     if (activeTool === 'select') return;
+
+    if (activeTool === 'cursor') {
+      pushHistory();
+      const id = crypto.randomUUID();
+      const ratio = screenshot.pixelRatio || 1;
+      setAnnotations((prev) => [
+        ...prev,
+        keepInside({ id, type: 'cursor', x: p.x, y: p.y, size: CURSOR_MARK_SIZE * ratio, color }, img),
+      ]);
+      setActiveTool('select');
+      setSelectedId(id);
+      return;
+    }
 
     if (activeTool === 'text') {
       e.preventDefault();
@@ -710,6 +757,7 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
       ...screenshot.edits,
       annotations: annotations.filter((a) => a.id !== TARGET_ID),
       target: nextTarget,
+      cursorMark,
     };
     if (viewport && viewport !== screenshot.edits?.viewport) {
       nextEdits.viewport = viewport;
@@ -784,6 +832,21 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
               </>
             )}
           </div>
+
+          {screenshot.clickPoint && (
+            <Tip label={i18n.t('annotationEditor.cursorMark')}>
+              <button
+                type="button"
+                onClick={() => setCursorMark((v) => !v)}
+                aria-pressed={cursorMark}
+                className={`flex items-center justify-center w-9 h-8 rounded-lg transition-colors ${
+                  cursorMark ? 'bg-primary text-primary-foreground' : 'text-foreground/75 hover:bg-secondary'
+                }`}
+              >
+                <MousePointerClick size={16} />
+              </button>
+            </Tip>
+          )}
 
           <div className="flex-1 flex items-center justify-end gap-1.5">
             {mode === 'crop' && viewport && (
@@ -935,31 +998,34 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
                         </button>
                       </ColorPopover>
                     )}
-                    {selected.type !== 'text' && selected.type !== 'redact' && selected.type !== 'target' && (
-                      <MenuPopover
-                        label={i18n.t('annotationEditor.lineWidth')}
-                        items={LINE_WIDTH_ORDER.map((w) => (
-                          <DropdownMenuItem key={w} onSelect={() => setProp('lineWidth', w)}>
+                    {selected.type !== 'text' &&
+                      selected.type !== 'redact' &&
+                      selected.type !== 'target' &&
+                      selected.type !== 'cursor' && (
+                        <MenuPopover
+                          label={i18n.t('annotationEditor.lineWidth')}
+                          items={LINE_WIDTH_ORDER.map((w) => (
+                            <DropdownMenuItem key={w} onSelect={() => setProp('lineWidth', w)}>
+                              <span
+                                className={`w-16 rounded-full ${LINE_WIDTHS[w] ? 'bg-foreground' : 'bg-foreground/20'}`}
+                                style={{ height: LINE_WIDTHS[w] || 2 }}
+                              />
+                            </DropdownMenuItem>
+                          ))}
+                        >
+                          <button type="button" className={TOOLBAR_TRIGGER}>
                             <span
-                              className={`w-16 rounded-full ${LINE_WIDTHS[w] ? 'bg-foreground' : 'bg-foreground/20'}`}
-                              style={{ height: LINE_WIDTHS[w] || 2 }}
+                              className={`w-7 rounded-full ${
+                                LINE_WIDTHS[selected.lineWidth ?? 'ms']
+                                  ? 'bg-primary-foreground'
+                                  : 'bg-primary-foreground/25'
+                              }`}
+                              style={{ height: LINE_WIDTHS[selected.lineWidth ?? 'ms'] || 2 }}
                             />
-                          </DropdownMenuItem>
-                        ))}
-                      >
-                        <button type="button" className={TOOLBAR_TRIGGER}>
-                          <span
-                            className={`w-7 rounded-full ${
-                              LINE_WIDTHS[selected.lineWidth ?? 'ms']
-                                ? 'bg-primary-foreground'
-                                : 'bg-primary-foreground/25'
-                            }`}
-                            style={{ height: LINE_WIDTHS[selected.lineWidth ?? 'ms'] || 2 }}
-                          />
-                          <ChevronDown size={10} className="opacity-60" />
-                        </button>
-                      </MenuPopover>
-                    )}
+                            <ChevronDown size={10} className="opacity-60" />
+                          </button>
+                        </MenuPopover>
+                      )}
                     {selected.type === 'box' && (
                       <Stepper
                         label={i18n.t('annotationEditor.cornerRadius')}
