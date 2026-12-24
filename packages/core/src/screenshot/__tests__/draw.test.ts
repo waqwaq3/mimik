@@ -4,6 +4,7 @@ import {
   type Ctx,
   drawAnnotation,
   drawRoundedRect,
+  TARGET_PAD,
   TARGET_RADIUS,
   TARGET_STROKE,
 } from '@/core/screenshot/draw';
@@ -266,7 +267,7 @@ describe('drawAnnotation target', () => {
 
     expect(r.first('setLineDash')).toEqual([[8, 5]]);
     expect(r.first('set:lineWidth')).toEqual([TARGET_STROKE]);
-    expect(r.first('moveTo')).toEqual([base.x + TARGET_RADIUS, base.y]);
+    expect(r.first('moveTo')).toEqual([base.x - TARGET_PAD + TARGET_RADIUS + TARGET_PAD, base.y - TARGET_PAD]);
   });
 
   it('leaves the outline solid when the border is solid', () => {

@@ -5,6 +5,7 @@ export type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 export const TARGET_STROKE = 3.5;
 export const TARGET_RADIUS = 12;
+export const TARGET_PAD = 6;
 
 export function drawRoundedRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
@@ -140,7 +141,14 @@ export function drawAnnotation(ctx: Ctx, a: Annotation, originX: number, originY
       ctx.strokeStyle = a.color;
       ctx.lineWidth = TARGET_STROKE;
       if (a.border === 'dashed') ctx.setLineDash([8, 5]);
-      drawRoundedRect(ctx, a.x, a.y, a.w, a.h, TARGET_RADIUS);
+      drawRoundedRect(
+        ctx,
+        a.x - TARGET_PAD,
+        a.y - TARGET_PAD,
+        a.w + TARGET_PAD * 2,
+        a.h + TARGET_PAD * 2,
+        TARGET_RADIUS + TARGET_PAD,
+      );
       ctx.stroke();
       break;
     case 'arrow': {

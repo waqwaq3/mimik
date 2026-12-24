@@ -2,7 +2,7 @@ import { i18n, localStorage } from '@mimik/core/env';
 import { updateScreenshotEdits } from '@mimik/core/guides/service';
 import type { Screenshot, ScreenshotBounds } from '@mimik/core/guides/types';
 import { shadeOf } from '@mimik/core/screenshot/color';
-import { drawAnnotation, drawRoundedRect, TARGET_RADIUS, TARGET_STROKE } from '@mimik/core/screenshot/draw';
+import { drawAnnotation, drawRoundedRect, TARGET_PAD, TARGET_RADIUS, TARGET_STROKE } from '@mimik/core/screenshot/draw';
 import {
   annotationBounds,
   clamp,
@@ -326,7 +326,14 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
         ctx.shadowBlur = 14;
         ctx.setLineDash(a.border === 'dashed' ? TARGET_DASH : TARGET_MARCH);
         ctx.lineDashOffset = 0;
-        drawRoundedRect(ctx, a.x, a.y, a.w, a.h, TARGET_RADIUS);
+        drawRoundedRect(
+          ctx,
+          a.x - TARGET_PAD,
+          a.y - TARGET_PAD,
+          a.w + TARGET_PAD * 2,
+          a.h + TARGET_PAD * 2,
+          TARGET_RADIUS + TARGET_PAD,
+        );
         ctx.stroke();
         ctx.restore();
         continue;
