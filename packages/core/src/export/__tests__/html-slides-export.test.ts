@@ -62,7 +62,16 @@ describe('exportGuideAsHTMLSlides', () => {
     expect(html).toContain('id="prev"');
     expect(html).toContain('data-goto="2"');
     expect(html).toContain('Yu Gothic');
+    expect(html).toContain('id="progressBar"');
+    expect(html).toContain('id="progressFill"');
+    expect(html).toContain('role="progressbar"');
     expect(html).not.toMatch(/https?:\/\//);
     expect(html).not.toContain('<link');
+  });
+
+  it('marks input steps with a keyboard icon', async () => {
+    const step = { ...makeStep(0), action: 'input', description: '名前を入力' };
+    const html = await exportGuideAsHTMLSlides(guide, [step], new Map(), DEFAULT_EXPORT_OPTIONS);
+    expect(html).toContain('aria-label="キー入力"');
   });
 });

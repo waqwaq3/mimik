@@ -5,7 +5,7 @@ import { replaceScreenshot, restoreNarratedDescription } from '@mimik/core/guide
 import type { Screenshot, Step } from '@mimik/core/guides/types';
 import { logger } from '@mimik/core/logger';
 import { imageDimensions, renderScreenshot } from '@mimik/core/screenshot/render';
-import { Check, Copy, CopyPlus, Loader2, Trash2, TriangleAlert, Undo2 } from 'lucide-react';
+import { Check, Copy, CopyPlus, Keyboard, Loader2, Trash2, TriangleAlert, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { ConfirmDialog } from '../../common/components/ConfirmDialog';
 import { Toast } from '../../common/components/Toast';
@@ -124,6 +124,11 @@ export function StepCard({
           <span className="flex items-center justify-center w-[22px] h-[22px] rounded-full text-[11px] font-bold shrink-0 bg-primary text-primary-foreground">
             {number}
           </span>
+          {step.action === 'input' && (
+            <span className="shrink-0 text-muted-foreground" title={i18n.t('editor.keyboardStep')}>
+              <Keyboard size={16} aria-label={i18n.t('editor.keyboardStep')} />
+            </span>
+          )}
           {step.aiPending ? (
             <span className="flex items-center gap-1.5 text-[13px] font-medium leading-snug flex-1 text-muted-foreground">
               <Loader2 size={13} className="animate-spin" />
