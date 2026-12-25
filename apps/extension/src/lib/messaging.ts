@@ -1,6 +1,4 @@
 import { defineExtensionMessaging } from '@webext-core/messaging';
-import type { GenerateGuideDescriptionResponse } from '@/core/capture/ai/guide-description';
-import type { RewriteSelectionResponse } from '@/core/capture/ai/rewrite';
 import type { CaptureStateUpdate } from '@/core/capture/capture-state-update';
 import type {
   CaptureStepData,
@@ -10,7 +8,6 @@ import type {
   UpdateInputStepData,
   UpdateInputStepResponse,
 } from '@/core/capture/sink';
-import type { VoiceoverProviderKey } from '@/core/export/voiceover/providers';
 
 interface StartRecordingData {
   url: string;
@@ -66,49 +63,8 @@ interface GuideMe_GoToResponse {
   moved: boolean;
 }
 
-interface GenerateGuideDescriptionData {
-  guideId: string;
-}
-
-interface RewriteSelectionData {
-  text: string;
-  instruction: string;
-}
-
-interface ValidateApiKeyData {
-  provider: string;
-  apiKey: string;
-  baseUrl?: string;
-  model?: string;
-  headers?: Record<string, string>;
-}
-
-interface ValidateApiKeyResponse {
-  valid: boolean;
-  reason?: 'rejected' | 'network' | 'model-required' | 'model-invalid';
-  models?: string[];
-  warning?: 'cannot-spend';
-}
-
-interface ListVoicesData {
-  provider: VoiceoverProviderKey;
-  apiKey: string;
-}
-
-interface ListVoicesResponse {
-  voices: { id: string; name: string }[];
-}
-
 interface EnterBlurModeResponse {
   entered: boolean;
-}
-
-interface StartNarrationResponse {
-  started: boolean;
-}
-
-interface StopNarrationResponse {
-  stopped: boolean;
 }
 
 interface ExitBlurModeResponse {
@@ -142,12 +98,6 @@ interface MimikProtocol {
   exitBlurMode(): ExitBlurModeResponse;
   pauseCapture(): PauseCaptureResponse;
   resumeCapture(): ResumeCaptureResponse;
-  startNarration(): StartNarrationResponse;
-  stopNarration(): StopNarrationResponse;
-  generateGuideDescription(data: GenerateGuideDescriptionData): GenerateGuideDescriptionResponse;
-  validateApiKey(data: ValidateApiKeyData): ValidateApiKeyResponse;
-  listVoices(data: ListVoicesData): ListVoicesResponse;
-  rewriteSelection(data: RewriteSelectionData): RewriteSelectionResponse;
 }
 
 export type { CaptureStepData, CaptureStepResponse };

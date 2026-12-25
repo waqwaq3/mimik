@@ -1,6 +1,4 @@
 import { buildFallbackDescription } from '@/core/capture/step-description';
-import type { NarrationUpdate } from '@/core/capture/voice/narration-updates';
-import type { NarrationTranscript } from '@/core/capture/voice/types';
 import { client, i18n } from '@/core/env';
 import type { ScreenshotEdits } from '@/core/screenshot/types';
 import type { ParsedBundle } from '@/core/transfer/parse';
@@ -15,6 +13,7 @@ import type {
   ElementMeta,
   Guide,
   GuideTranscript,
+  NarrationTranscript,
   Screenshot,
   Snapshot,
   Step,
@@ -431,7 +430,7 @@ async function updateStepDescription(stepId: string, description: string, source
 }
 
 async function applyNarrationToSteps(
-  updates: readonly NarrationUpdate[],
+  updates: readonly { stepId: string; description: string }[],
   sliceStartMs = Number.NEGATIVE_INFINITY,
 ): Promise<void> {
   if (updates.length === 0) return;
@@ -708,14 +707,6 @@ async function getStepsForGuide(guideId: string): Promise<Step[]> {
   return db.steps.where('guideId').equals(guideId).sortBy('index');
 }
 
-async function findExistingStepIds(stepIds: readonly string[]): Promise<string[]> {
-  const found = await db.steps
-    .where('id')
-    .anyOf([...stepIds])
-    .primaryKeys();
-  return found as string[];
-}
-
 async function deleteSteps(guideId: string, stepIds: readonly string[]): Promise<void> {
   if (stepIds.length === 0) return;
   const doomed = new Set(stepIds);
@@ -945,7 +936,6 @@ export const dexieStore = {
   markReplayUnconfirmed,
   updateStepCapture,
   getStepsForGuide,
-  findExistingStepIds,
   deleteSteps,
   deleteStep,
   replaceGuideHost,

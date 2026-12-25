@@ -13,8 +13,10 @@
     "zip:all": "pnpm --filter mimik zip:all",
     "size": "pnpm --filter mimik size",
     "dev:desktop": "pnpm --filter @mimik/desktop dev",
+    "build:native": "pnpm --filter @mimik/capture-native build",
     "build:desktop": "pnpm --filter @mimik/desktop build",
     "pack:desktop": "pnpm --filter @mimik/desktop run pack",
+    "dist:desktop": "pnpm --filter @mimik/desktop run dist",
     "typecheck": "pnpm --filter mimik typecheck && pnpm --filter @mimik/desktop typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -36,7 +38,6 @@
     "jscpd": "^4.3.0",
     "jsdom": "^30.1.3",
     "knip": "^6.50.0",
-    "opencc-js": "1.4.2",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2",
     "wxt": "^0.21.5"

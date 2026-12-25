@@ -1,4 +1,5 @@
 import { assetUrl, localStorage } from '@/core/env';
+import { EXPORT_THEME } from '@/core/export/export-theme';
 import { blobToDataUrl } from '@/core/export/utils';
 import { normalizeHex } from '@/core/screenshot/color';
 import { DEFAULT_TARGET_COLOR, TARGET_COLORS } from '@/core/screenshot/types';
@@ -6,7 +7,7 @@ import { DEFAULT_TARGET_COLOR, TARGET_COLORS } from '@/core/screenshot/types';
 const BRAND_LOGO_MAX_WIDTH = 320;
 const FALLBACK_LOGO_PATH = '/mimik-mark.png';
 
-export const DEFAULT_BRAND_COLOR = '#1E1B4B';
+export const DEFAULT_BRAND_COLOR = EXPORT_THEME.accent;
 
 export const BRAND_COLORS = [DEFAULT_BRAND_COLOR, ...TARGET_COLORS] as const;
 

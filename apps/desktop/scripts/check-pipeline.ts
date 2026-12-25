@@ -105,7 +105,7 @@ app.whenReady().then(async () => {
   });
 
   const notices = readFileSync(join(__dirname, '../THIRD_PARTY_NOTICES.txt'), 'utf8');
-  const listed = ['react ', 'mediabunny ', '@fontsource/poppins ', 'uiohook-napi ', 'libuiohook ', 'LobeHub Icons '];
+  const listed = ['react ', 'mediabunny ', '@fontsource/poppins ', 'uiohook-napi ', 'libuiohook ', 'DejaVu Sans '];
   const unlisted = listed.filter((name) => !notices.includes(`\n${name}`));
   results.push({
     name: 'the notices list what the app ships',
@@ -390,14 +390,16 @@ app.whenReady().then(async () => {
       typedTextFor(editor('a short note'), 'a sho') === 'a short note' &&
       typedTextFor(editor(null), 'typed') === 'typed' &&
       typedTextFor({ ...editor('\uFEFFhi\u200B'), role: 'textbox' }, '') === 'hi' &&
-      typedTextFor(control, 'typed') === null &&
+      typedTextFor(control, 'typed') === 'typed' &&
+      typedTextFor(control, '') === null &&
+      typedTextFor(null, 'typed') === 'typed' &&
       typedTextFor(editor('x'.repeat(201)), 'ab') === 'ab' &&
       typedTextFor(editor('y'.repeat(200)), 'ab') === 'y'.repeat(200) &&
       typedTextFor(editor('Last login: Thu Oct  1 12:39:09 on ttys000\n➜  ~ testing, clicking above showed the full desk'), 'testing, clicking above showed the full desk') === 'testing, clicking above showed the full desk' &&
       typedTextFor(editor(`Last login\r\n➜  ~ ${'w'.repeat(60)}`), 'w'.repeat(60)) === 'w'.repeat(60) &&
       typedTextFor(editor('line one\nline two'), '') === 'line one\nline two',
     detail:
-      'a field spanning lines or longer than a step can show yields the keystrokes, any other field yields its text, hidden characters are stripped, a button yields nothing',
+      'a field spanning lines or longer than a step can show yields the keystrokes, any other field yields its text, hidden characters are stripped, an unknown role yields the keystrokes',
   });
 
   const typedThenClicked = async (keysAfterSnapshot: number) => {
@@ -640,8 +642,8 @@ app.whenReady().then(async () => {
   });
 
   results.push({
-    name: 'an empty recording is named New guide, as in the extension',
-    ok: titled === 'New guide',
+    name: 'an empty recording is named 新しいガイド, as in the extension',
+    ok: titled === '新しいガイド',
     detail: titled,
   });
 

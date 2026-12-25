@@ -1,5 +1,5 @@
 import type { ElementMeta, ScreenshotBounds, StoredScreenshot } from '@/core/guides/types';
-import { DEFAULT_TARGET_COLOR, type ScreenshotEdits } from '@/core/screenshot/types';
+import { resolveTargetColor, type ScreenshotEdits } from '@/core/screenshot/types';
 
 type ZoomMode = 'element' | 'click' | 'none';
 
@@ -20,6 +20,7 @@ export interface ScreenshotBytes {
   targetColor?: string;
   zoom?: ZoomMode;
   zoomLevel?: number;
+  action?: string;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -51,7 +52,7 @@ export function clickZoomViewport(
 }
 
 export function screenshotForElement(bytes: ScreenshotBytes, meta: ElementMeta): StoredScreenshot {
-  const { targetColor, zoom = 'element', zoomLevel, ...rest } = bytes;
+  const { targetColor, zoom = 'element', zoomLevel, action, ...rest } = bytes;
   const ratio = meta.devicePixelRatio;
   const click = meta.clickPoint ?? { x: meta.rect.x + meta.rect.width / 2, y: meta.rect.y + meta.rect.height / 2 };
   const level = zoomLevel ?? autoZoom(rest.width, ratio);
@@ -70,13 +71,15 @@ export function screenshotForElement(bytes: ScreenshotBytes, meta: ElementMeta):
             viewport: clickZoomViewport(rest.width, rest.height, { x: click.x * ratio, y: click.y * ratio }, level),
           }
         : {}),
+      ...(action === 'input' ? { keyboardMark: true } : {}),
+      ...(action === 'auxclick' ? { rightClick: true } : {}),
       target: {
         x: meta.rect.x * ratio,
         y: meta.rect.y * ratio,
         width: meta.rect.width * ratio,
         height: meta.rect.height * ratio,
         border: 'dashed',
-        color: targetColor || DEFAULT_TARGET_COLOR,
+        color: resolveTargetColor(targetColor),
       },
     },
   };

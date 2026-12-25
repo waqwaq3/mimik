@@ -1,10 +1,12 @@
 import {
   AlignmentType,
+  Bookmark,
   BorderStyle,
   Document,
   ExternalHyperlink,
   Footer,
   Header,
+  HeadingLevel,
   ImageRun,
   Packer,
   PageNumber,
@@ -13,6 +15,7 @@ import {
   Table,
   TableCell,
   TableLayoutType,
+  TableOfContents,
   TableRow,
   TextRun,
   UnderlineType,
@@ -21,6 +24,7 @@ import {
 } from 'docx';
 import { i18n } from '@/core/env';
 import { type Branding, dataUrlToBytes, fitLogo, loadBranding } from '@/core/export/branding';
+import { EXPORT_THEME } from '@/core/export/export-theme';
 import { type ExportOptions, IMAGE_SCALE_FACTORS, loadExportOptions } from '@/core/export/options';
 import { blobToArrayBuffer, extractDomain, formatDate, stepContext } from '@/core/export/utils';
 import { actionSteps, calloutAccent, isBlock, stepNumbers, tint } from '@/core/guides/blocks';
@@ -29,10 +33,9 @@ import { logger } from '@/core/logger';
 import { resolveViewport } from '@/core/screenshot/geometry';
 import { renderScreenshot } from '@/core/screenshot/render';
 
-const DOCX_MAX_IMAGE_WIDTH = 520;
+const DOCX_MAX_IMAGE_WIDTH = 654; // full content width: 173mm @ 96dpi
 const DOCX_MAX_IMAGE_HEIGHT = 640; // px @ 96dpi, fits one page after margins
-const DOCX_STEP_INDENT = 900;
-const DOCX_FONT_FAMILY = 'Helvetica';
+const DOCX_FONT_FAMILY = { ascii: 'Yu Gothic', hAnsi: 'Yu Gothic', eastAsia: 'Yu Gothic', cs: 'Yu Gothic' };
 
 const MM = 56.7;
 const dxa = (mm: number) => Math.round(mm * MM);
@@ -40,9 +43,6 @@ const px = (mm: number) => Math.round((mm / 25.4) * 96);
 
 const MARGIN_MM = 18.5;
 const CONTENT_MM = 210 - MARGIN_MM * 2;
-const NUM_COL_MM = 22;
-const COL_GAP_MM = 8;
-const TEXT_COL_MM = CONTENT_MM - NUM_COL_MM - COL_GAP_MM;
 const META_COL_MM = 43;
 const LOGO_MAX_W = px(34);
 const LOGO_MAX_H = px(15);
@@ -54,9 +54,10 @@ const CALLOUT_BAR_SIZE = 18;
 const CALLOUT_PAD_X_MM = 3;
 const CALLOUT_PAD_Y_MM = 2;
 
-const INK = '1E1B4B';
-const MUTED = '6B7280';
-const HAIR = 'E5E7EB';
+const INK = EXPORT_THEME.ink.slice(1);
+const MUTED = EXPORT_THEME.muted.slice(1);
+const HAIR = EXPORT_THEME.hair.slice(1);
+const SCREENSHOT_BORDER = EXPORT_THEME.screenshotBorder.slice(1);
 
 const NONE = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
 const NO_BORDERS = { top: NONE, right: NONE, bottom: NONE, left: NONE };
@@ -127,18 +128,6 @@ function buildCover(guide: Guide, steps: Step[], domain: string | null, brand: B
         children: [
           plainCell(
             [
-              new Paragraph({
-                spacing: { after: 360 },
-                children: [
-                  new TextRun({
-                    text: i18n.t('export.guideLabel'),
-                    bold: true,
-                    color: MUTED,
-                    size: 16,
-                    font: DOCX_FONT_FAMILY,
-                  }),
-                ],
-              }),
               new Paragraph({
                 children: [
                   new TextRun({ text: guide.title, bold: true, color: INK, size: 60, font: DOCX_FONT_FAMILY }),
@@ -227,12 +216,14 @@ async function buildImageParagraph(
   try {
     const arrayBuffer = await blobToArrayBuffer(await renderScreenshot(screenshot, { format: 'image/png' }));
     const viewport = resolveViewport(screenshot);
-    const fitted = fitDocxImageSize(viewport.width, viewport.height, DOCX_STEP_INDENT / 2);
+    const fitted = fitDocxImageSize(viewport.width, viewport.height);
     const width = Math.max(1, Math.round(fitted.width * scale));
     const height = Math.max(1, Math.round(fitted.height * scale));
 
+    const side = { style: BorderStyle.SINGLE, size: 12, color: SCREENSHOT_BORDER, space: 0 };
     return new Paragraph({
       alignment: AlignmentType.LEFT,
+      border: { top: side, right: side, bottom: side, left: side },
       children: [new ImageRun({ type: 'png', data: new Uint8Array(arrayBuffer), transformation: { width, height } })],
     });
   } catch (err) {
@@ -241,11 +232,17 @@ async function buildImageParagraph(
   }
 }
 
-function buildHeadingParagraph(step: Step): Paragraph {
+function buildHeadingParagraph(step: Step, anchor: string): Paragraph {
   return new Paragraph({
+    heading: HeadingLevel.HEADING_1,
     border: { bottom: { style: BorderStyle.SINGLE, size: BLOCK_RULE_SIZE, color: INK, space: 4 } },
     children: [
-      new TextRun({ text: step.description, bold: true, color: INK, size: HEADING_SIZE, font: DOCX_FONT_FAMILY }),
+      new Bookmark({
+        id: anchor,
+        children: [
+          new TextRun({ text: step.description, bold: true, color: INK, size: HEADING_SIZE, font: DOCX_FONT_FAMILY }),
+        ],
+      }),
     ],
   });
 }
@@ -288,25 +285,34 @@ function buildCalloutTable(step: Step): Table {
   });
 }
 
-async function buildStepTable(
+async function buildStepParagraphs(
   step: Step,
   number: number,
   screenshot: Screenshot | undefined,
   brand: Branding,
   opts: ExportOptions,
-): Promise<Table> {
+  anchor: string,
+): Promise<Paragraph[]> {
   const accent = bare(brand.accent);
   const stepNumber = String(number).padStart(2, '0');
   const stepCtx = opts.stepUrls ? stepContext(step, 64) : null;
 
-  const textChildren: Paragraph[] = [
+  const paragraphs: Paragraph[] = [
     new Paragraph({
-      spacing: { after: 140 },
+      heading: HeadingLevel.HEADING_2,
+      border: { top: { style: BorderStyle.SINGLE, size: 6, color: INK, space: 4 } },
+      spacing: { before: 120, after: 140 },
       children: [
-        new TextRun({ text: step.description, bold: true, color: INK, size: 22, font: DOCX_FONT_FAMILY }),
+        new Bookmark({
+          id: anchor,
+          children: [
+            new TextRun({ text: `${stepNumber}  `, bold: true, color: accent, size: 24, font: DOCX_FONT_FAMILY }),
+            new TextRun({ text: step.description, bold: true, color: INK, size: 22, font: DOCX_FONT_FAMILY }),
+          ],
+        }),
         ...(stepCtx
           ? [
-              new TextRun({ text: '   ·   ', color: MUTED, size: 18, font: DOCX_FONT_FAMILY }),
+              new TextRun({ text: '   \u00b7   ', color: MUTED, size: 18, font: DOCX_FONT_FAMILY }),
               stepCtx.href
                 ? new ExternalHyperlink({
                     link: stepCtx.href,
@@ -329,37 +335,10 @@ async function buildStepTable(
 
   if (screenshot) {
     const imageParagraph = await buildImageParagraph(screenshot, step.index, IMAGE_SCALE_FACTORS[opts.imageScale]);
-    if (imageParagraph) textChildren.push(imageParagraph);
+    if (imageParagraph) paragraphs.push(imageParagraph);
   }
 
-  return new Table({
-    width: { size: dxa(CONTENT_MM), type: WidthType.DXA },
-    layout: TableLayoutType.FIXED,
-    columnWidths: [dxa(NUM_COL_MM + COL_GAP_MM), dxa(TEXT_COL_MM)],
-    rows: [
-      new TableRow({
-        cantSplit: true,
-        children: [
-          plainCell(
-            [
-              new Paragraph({
-                children: [
-                  new TextRun({ text: stepNumber, bold: true, color: accent, size: 60, font: DOCX_FONT_FAMILY }),
-                ],
-              }),
-            ],
-            NUM_COL_MM + COL_GAP_MM,
-          ),
-          new TableCell({
-            borders: { ...NO_BORDERS, top: { style: BorderStyle.SINGLE, size: 6, color: INK } },
-            width: { size: dxa(TEXT_COL_MM), type: WidthType.DXA },
-            margins: { top: dxa(2), bottom: 0, left: 0, right: 0 },
-            children: textChildren,
-          }),
-        ],
-      }),
-    ],
-  });
+  return paragraphs;
 }
 
 function buildFooter(brand: Branding): Footer {
@@ -460,7 +439,7 @@ export async function exportGuideAsDOCX(
   const domain = extractDomain(steps);
   const brand = await loadBranding();
 
-  const children: Array<Paragraph | Table> = opts.cover
+  const children: Array<Paragraph | Table | TableOfContents> = opts.cover
     ? buildCover(guide, steps, domain, brand)
     : guide.description
       ? [
@@ -471,30 +450,79 @@ export async function exportGuideAsDOCX(
         ]
       : [];
   const numbers = stepNumbers(steps);
+  const anchorFor = (index: number) => `toc-${index}`;
+  if (opts.toc && steps.length > 0) {
+    const cachedEntries = steps.flatMap((step, index) => {
+      if (step.blockType === 'heading') {
+        return [{ title: step.description.split('\n')[0] ?? '', level: 1, href: anchorFor(index) }];
+      }
+      if (isBlock(step)) return [];
+      const number = String(numbers.get(step.id) ?? 0).padStart(2, '0');
+      return [{ title: `${number}  ${step.description.split('\n')[0] ?? ''}`, level: 2, href: anchorFor(index) }];
+    });
+    children.push(
+      new Paragraph({
+        ...(opts.cover ? { pageBreakBefore: true } : {}),
+        spacing: { after: 200 },
+        children: [
+          new TextRun({ text: i18n.t('export.toc'), bold: true, color: INK, size: 32, font: DOCX_FONT_FAMILY }),
+        ],
+      }),
+      new TableOfContents(i18n.t('export.toc'), {
+        hyperlink: true,
+        headingStyleRange: '1-2',
+        cachedEntries,
+        beginDirty: false,
+      }),
+    );
+  }
 
   for (const [i, step] of steps.entries()) {
     if (i === 0 && opts.cover) {
       children.push(new Paragraph({ pageBreakBefore: true, spacing: { after: 120 }, children: [] }));
     }
     if (isBlock(step)) {
-      children.push(step.blockType === 'heading' ? buildHeadingParagraph(step) : buildCalloutTable(step));
+      children.push(step.blockType === 'heading' ? buildHeadingParagraph(step, anchorFor(i)) : buildCalloutTable(step));
       children.push(new Paragraph({ spacing: { after: BLOCK_SPACING_AFTER }, children: [] }));
       continue;
     }
     children.push(
-      await buildStepTable(
+      ...(await buildStepParagraphs(
         step,
         numbers.get(step.id) ?? 0,
         opts.screenshots ? screenshots.get(step.id) : undefined,
         brand,
         opts,
-      ),
+        anchorFor(i),
+      )),
     );
     children.push(new Paragraph({ spacing: { after: 300 }, children: [] }));
   }
 
   const doc = new Document({
-    styles: { default: { document: { run: { font: DOCX_FONT_FAMILY } } } },
+    styles: {
+      default: { document: { run: { font: DOCX_FONT_FAMILY } } },
+      paragraphStyles: [
+        {
+          id: 'Heading1',
+          name: 'Heading 1',
+          basedOn: 'Normal',
+          next: 'Normal',
+          quickFormat: true,
+          run: { font: DOCX_FONT_FAMILY, bold: true, color: INK, size: HEADING_SIZE },
+          paragraph: { spacing: { before: 240, after: 120 }, keepNext: true },
+        },
+        {
+          id: 'Heading2',
+          name: 'Heading 2',
+          basedOn: 'Normal',
+          next: 'Normal',
+          quickFormat: true,
+          run: { font: DOCX_FONT_FAMILY, bold: true, color: INK, size: 22 },
+          paragraph: { spacing: { before: 200, after: 140 }, keepNext: true },
+        },
+      ],
+    },
     sections: [
       {
         properties: {

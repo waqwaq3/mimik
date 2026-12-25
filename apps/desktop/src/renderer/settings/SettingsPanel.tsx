@@ -1,32 +1,8 @@
-import { validateApiKey } from '@mimik/core/capture/ai/validate';
 import { i18n } from '@mimik/core/env';
-import { fetchVoices } from '@mimik/core/export/voiceover/client';
-import {
-  AiSettings,
-  ApiKeysSettings,
-  BrandingSettings,
-  NarrationSettings,
-  Segmented,
-  Switch,
-  useApiKeys,
-  VoiceoverSettings,
-} from '@mimik/ui';
-import {
-  AppWindow,
-  Command,
-  Crop,
-  ImageIcon,
-  Keyboard,
-  KeyRound,
-  Monitor,
-  MonitorPlay,
-  SlidersHorizontal,
-  Sparkles,
-} from 'lucide-react';
+import { BrandingSettings, Segmented, Switch } from '@mimik/ui';
+import { AppWindow, Command, Crop, ImageIcon, Keyboard, Monitor, MonitorPlay, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { CaptureSettings, CaptureShortcuts } from '../../main/capture/settings';
-import { useMicrophoneGate } from '../hooks/use-microphone-gate';
-import { requestMicrophoneAccess } from '../lib/request-microphone-access';
 import { Card } from './Card';
 import { GeneralSettings } from './GeneralSettings';
 import { REOPEN_SETTINGS } from './lib/reopen-settings';
@@ -35,15 +11,13 @@ import { Row } from './Row';
 import { ShortcutRecorder } from './ShortcutRecorder';
 import { Slider } from './Slider';
 
-type Section = 'general' | 'capture' | 'ai' | 'branding' | 'shortcuts' | 'api-keys';
+type Section = 'general' | 'capture' | 'branding' | 'shortcuts';
 
 const SECTIONS: { id: Section; labelKey: string; Icon: typeof AppWindow }[] = [
   { id: 'general', labelKey: 'desktop.generalSection', Icon: SlidersHorizontal },
   { id: 'capture', labelKey: 'desktop.capturingSection', Icon: MonitorPlay },
-  { id: 'ai', labelKey: 'settings.aiSection', Icon: Sparkles },
   { id: 'branding', labelKey: 'settings.branding', Icon: ImageIcon },
   { id: 'shortcuts', labelKey: 'desktop.shortcutsSection', Icon: Command },
-  { id: 'api-keys', labelKey: 'settings.apiKeys', Icon: KeyRound },
 ];
 
 const MODES: { id: CaptureSettings['captureMode']; labelKey: string; Icon: typeof AppWindow }[] = [
@@ -57,14 +31,12 @@ const KEYS: { id: keyof CaptureShortcuts; labelKey: string }[] = [
   { id: 'capture', labelKey: 'desktop.shortcutCapture' },
 ];
 
-export function SettingsPanel({ onSaved, startOnKeys = false }: { onSaved: () => void; startOnKeys?: boolean }) {
+export function SettingsPanel({ onSaved }: { onSaved: () => void }) {
   const [section, setSection] = useState<Section>(() => {
     const reopened = sessionStorage.getItem(REOPEN_SETTINGS) as Section | null;
     sessionStorage.removeItem(REOPEN_SETTINGS);
-    return reopened ?? (startOnKeys ? 'api-keys' : 'general');
+    return reopened && SECTIONS.some((item) => item.id === reopened) ? reopened : 'general';
   });
-  const keys = useApiKeys({ onChange: onSaved });
-  const microphone = useMicrophoneGate();
   const [settings, setSettings] = useState<CaptureSettings | null>(null);
 
   useEffect(() => {
@@ -102,29 +74,6 @@ export function SettingsPanel({ onSaved, startOnKeys = false }: { onSaved: () =>
 
       <div className="min-w-0 flex-1 overflow-y-auto px-6 py-5">
         <div className="flex flex-col gap-3.5">
-          {section === 'ai' && (
-            <>
-              <AiSettings keys={keys} onOpenKeys={() => setSection('api-keys')} onChange={onSaved} />
-              <NarrationSettings
-                keys={keys}
-                onOpenKeys={() => setSection('api-keys')}
-                onChange={onSaved}
-                onRequestAccess={requestMicrophoneAccess}
-                access={microphone.row}
-                microphoneLocked={microphone.locked}
-                liveMeter
-              />
-              <VoiceoverSettings
-                keys={keys}
-                listVoices={fetchVoices}
-                onOpenKeys={() => setSection('api-keys')}
-                onChange={onSaved}
-              />
-            </>
-          )}
-
-          {section === 'api-keys' && <ApiKeysSettings state={keys} validate={validateApiKey} />}
-
           {section === 'branding' && <BrandingSettings onChange={onSaved} />}
 
           {section === 'capture' && settings && (

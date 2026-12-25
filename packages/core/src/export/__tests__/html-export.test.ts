@@ -97,16 +97,23 @@ describe('exportGuideAsHTML screenshot embedding', () => {
   });
 });
 
+describe('exportGuideAsHTML full-width screenshots', () => {
+  it('spans the screenshot across the full content width by default', async () => {
+    const step = makeStep(0);
+    const html = await render([step], new Map([[step.id, makeScreenshot(step.id)]]));
+    expect(html).toContain('width:100%');
+    expect(html).not.toContain('22mm');
+  });
+});
+
 describe('exportGuideAsHTML font', () => {
-  it('carries its own Poppins and asks no one else for a font', async () => {
+  it('uses a Japanese system font stack and asks no one else for a font', async () => {
     const html = await render([makeStep(0)], new Map());
+    expect(html).toContain("'Yu Gothic'");
+    expect(html).toContain('<html lang="ja">');
+    expect(html).not.toContain('@font-face');
     expect(html).not.toContain('fonts.googleapis.com');
     expect(html).not.toContain('fonts.gstatic.com');
-    for (const weight of [400, 600, 700]) {
-      expect(html).toMatch(
-        new RegExp(`font-weight: ${weight}; font-display: swap; src: url\\(data:font/woff2;base64,`),
-      );
-    }
   });
 });
 
@@ -136,5 +143,18 @@ describe('exportGuideAsHTML mixed browser and desktop steps', () => {
     expect(html).toContain('Excel — Budget.xlsx');
     expect(html).not.toContain('<a href="">');
     expect(html.match(/Excel — Budget\.xlsx<\/a>/)).toBeNull();
+  });
+});
+
+describe('exportGuideAsHTML table of contents', () => {
+  it('lists headings and steps with anchor links', async () => {
+    const heading = { ...makeStep(0), blockType: 'heading', description: 'Section A' } as Step;
+    const step = makeStep(1);
+    const html = await render([heading, step], new Map());
+    expect(html).toContain('data-toc="true"');
+    expect(html).toContain('href="#heading-1"');
+    expect(html).toContain('id="heading-1"');
+    expect(html).toContain('href="#step-1"');
+    expect(html).toContain('id="step-1"');
   });
 });

@@ -1,5 +1,47 @@
 # Changelog
 
+## [1.4.0](https://github.com/westpoint-io/mimik/compare/desktop-v1.3.0...desktop-v1.4.0) (2026-12-15)
+
+### Features
+
+* PDF exports keep their symbols sharp at any zoom
+
+### Bug Fixes
+
+* The recording shortcuts no longer write themselves into the guide as typed text, and neither does anything typed while paused
+* New guides record with the Automatic click zoom instead of 1x
+* The menu bar icon offers Finish recording
+* A typing step closed by a shortcut keeps what was typed in the field
+* An imported guide keeps the app it was recorded in
+* Sidebar guide counts stay current outside the library
+* Guide cards and the video preview count steps only
+* The video preview estimates its length from the steps it renders
+
+## [1.3.0](https://github.com/westpoint-io/mimik/compare/desktop-v1.2.0...desktop-v1.3.0) (2026-12-09)
+
+### Features
+
+* Linux is no longer a beta, on X11 as an AppImage, deb and rpm. On Wayland, starting a recording explains that it needs an X11 session
+* Edit the host a guide's steps point at, from the editor
+* Duplicate a step inside its own guide
+* Transcribe narration on your own server, with a message when the server returns no confidence scores
+* Speak the video voice-over on your own server, and test the voice from its settings
+
+### Bug Fixes
+
+* Finish ends the recording instead of recording one more step
+* On Linux, steps name a dropdown whether it is open or closed, a menu item clicked outside its window, and elements inside Flatpak apps
+* On Linux, an open menu stays whole in a window capture
+* On Linux, the accessibility bus runs off Electron's main thread and only while recording, with accessible apps woken as a recording starts
+* Recording works on a fresh install, now that the packaged app ships the capture addon
+* Pressing a draggable element no longer cancels the press, and native drag works again
+* A replayed click the page ignores for 800 milliseconds flags its step, as does one that changes nothing on the page
+* Video and GIF number steps from the whole guide when a step has no screenshot, as the PDF does
+* Internal ids stay out of the step context sent to the AI
+* The AI is told when a click was a right-click
+* Step screenshots are drawn only as they come near the viewport
+* Click targets and annotations stay on the screenshot
+
 ## [1.2.0](https://github.com/westpoint-io/mimik/compare/desktop-v1.1.0...desktop-v1.2.0) (2026-11-05)
 
 ### Features

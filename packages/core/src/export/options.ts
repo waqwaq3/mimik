@@ -40,25 +40,25 @@ export interface ExportOptions {
   imageScale: ImageScale;
   stepDescriptions: boolean;
   stepNumbers: boolean;
+  toc: boolean;
   resolution: VideoResolution;
   gifQuality: GifQuality;
   bundleStripInputs: boolean;
   bundleUrls: BundleUrlMode;
-  voiceover: boolean;
 }
 
 export const DEFAULT_EXPORT_OPTIONS: ExportOptions = {
   cover: true,
   screenshots: true,
   stepUrls: true,
-  imageScale: 'medium',
+  imageScale: 'large',
   stepDescriptions: true,
   stepNumbers: false,
+  toc: true,
   resolution: '720p',
   gifQuality: 'medium',
   bundleStripInputs: true,
   bundleUrls: 'path',
-  voiceover: false,
 };
 
 const bool = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback);
@@ -74,6 +74,7 @@ export function normaliseExportOptions(value: unknown): ExportOptions {
       raw.imageScale && raw.imageScale in IMAGE_SCALE_FACTORS ? raw.imageScale : DEFAULT_EXPORT_OPTIONS.imageScale,
     stepDescriptions: bool(raw.stepDescriptions, DEFAULT_EXPORT_OPTIONS.stepDescriptions),
     stepNumbers: bool(raw.stepNumbers, DEFAULT_EXPORT_OPTIONS.stepNumbers),
+    toc: bool(raw.toc, DEFAULT_EXPORT_OPTIONS.toc),
     resolution: VIDEO_RESOLUTIONS.includes(raw.resolution as VideoResolution)
       ? (raw.resolution as VideoResolution)
       : DEFAULT_EXPORT_OPTIONS.resolution,
@@ -82,15 +83,14 @@ export function normaliseExportOptions(value: unknown): ExportOptions {
     bundleUrls: BUNDLE_URL_MODES.includes(raw.bundleUrls as BundleUrlMode)
       ? (raw.bundleUrls as BundleUrlMode)
       : DEFAULT_EXPORT_OPTIONS.bundleUrls,
-    voiceover: bool(raw.voiceover, DEFAULT_EXPORT_OPTIONS.voiceover),
   };
 }
 
 export async function loadExportOptions(): Promise<ExportOptions> {
   const stored = await localStorage.get(['exportOptions']);
-  return { ...normaliseExportOptions(stored.exportOptions), voiceover: false };
+  return normaliseExportOptions(stored.exportOptions);
 }
 
 export async function saveExportOptions(options: ExportOptions): Promise<void> {
-  await localStorage.set({ exportOptions: { ...options, voiceover: false } });
+  await localStorage.set({ exportOptions: options });
 }

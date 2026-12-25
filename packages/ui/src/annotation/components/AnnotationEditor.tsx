@@ -2,7 +2,18 @@ import { i18n, localStorage } from '@mimik/core/env';
 import { updateScreenshotEdits } from '@mimik/core/guides/service';
 import type { Screenshot, ScreenshotBounds } from '@mimik/core/guides/types';
 import { shadeOf } from '@mimik/core/screenshot/color';
-import { drawAnnotation, drawRoundedRect, TARGET_RADIUS, TARGET_STROKE } from '@mimik/core/screenshot/draw';
+import {
+  CURSOR_MARK_SIZE,
+  drawAnnotation,
+  drawCursorMark,
+  drawKeyboardMark,
+  drawRightClickLabel,
+  drawRoundedRect,
+  KEYBOARD_MARK_SIZE,
+  TARGET_PAD,
+  TARGET_RADIUS,
+  TARGET_STROKE,
+} from '@mimik/core/screenshot/draw';
 import {
   annotationBounds,
   clamp,
@@ -35,6 +46,7 @@ import {
   MAX_LINE_HEIGHT,
   MIN_FONT_SIZE,
   MIN_LINE_HEIGHT,
+  resolveTargetColor,
 } from '@mimik/core/screenshot/types';
 import {
   ArrowUpRight,
@@ -43,6 +55,7 @@ import {
   CopyPlus,
   Crop,
   EyeOff,
+  Keyboard,
   Minus,
   MousePointer2,
   MousePointerClick,
@@ -102,8 +115,8 @@ type DragState =
   | { mode: 'cropMove'; rect: ScreenshotBounds; lastX: number; lastY: number }
   | { mode: 'draw'; start: { x: number; y: number }; shape: Annotation };
 
-const COLORS = ['#4F46E5', '#DC2626', '#059669', '#F59E0B', '#1E1B4B'];
-const SELECTION_COLOR = '#4F46E5';
+const COLORS = ['#FF006E', '#DC2626', '#059669', '#F59E0B', '#1E1B4B'];
+const SELECTION_COLOR = '#FF006E';
 const BRACKET_ARM = 26;
 const BRACKET_THICKNESS = 4;
 const MIN_SHAPE_SIZE = 6;
@@ -116,10 +129,6 @@ const TOOLBAR_TRIGGER =
 
 const TARGET_DASH = [8, 5];
 const TARGET_MARCH = [26, 10];
-const DASH_PERIOD = 13;
-const MARCH_PERIOD = 36;
-const TARGET_MARCH_CYCLES = 4;
-const PULSE_PERIOD_MS = 5200;
 
 const TARGET_SWEEP: [number, number, number][] = [
   [0, 0.35, 0.9],
@@ -141,6 +150,8 @@ const TOOLS: { id: EditorTool; icon: ComponentType<{ size?: number }>; labelKey:
   { id: 'arrow', icon: ArrowUpRight, labelKey: 'annotationEditor.toolArrow' },
   { id: 'line', icon: Minus, labelKey: 'annotationEditor.toolLine' },
   { id: 'text', icon: Type, labelKey: 'annotationEditor.toolText' },
+  { id: 'cursor', icon: MousePointerClick, labelKey: 'annotationEditor.toolCursor' },
+  { id: 'keyboard', icon: Keyboard, labelKey: 'annotationEditor.toolKeyboard' },
   { id: 'redact', icon: EyeOff, labelKey: 'annotationEditor.toolRedact' },
 ];
 
@@ -168,8 +179,9 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
   const [textValue, setTextValue] = useState('');
   const [bitmap, setBitmap] = useState<ImageBitmap | null>(null);
   const [saving, setSaving] = useState(false);
-  const [pulse, setPulse] = useState(0);
   const [defaultTargetColor, setDefaultTargetColor] = useState(DEFAULT_TARGET_COLOR);
+  const [cursorMark, setCursorMark] = useState(screenshot.edits?.cursorMark !== false);
+  const [keyboardMark, setKeyboardMark] = useState(screenshot.edits?.keyboardMark === true);
 
   const [fill] = useState('transparent');
   const [lineWidth] = useState<LineWidth>('ms');
@@ -301,19 +313,8 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
 
   useEffect(() => {
     localStorage.get(['targetColor']).then((result) => {
-      if (result.targetColor) setDefaultTargetColor(result.targetColor as string);
+      setDefaultTargetColor(resolveTargetColor(result.targetColor));
     });
-  }, []);
-
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let raf = 0;
-    const loop = (elapsed: number) => {
-      setPulse((elapsed % PULSE_PERIOD_MS) / PULSE_PERIOD_MS);
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
   }, []);
 
   useEffect(() => {
@@ -332,7 +333,7 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
 
     for (const a of annotations) {
       if (a.type === 'target') {
-        const gradient = ctx.createConicGradient(pulse * Math.PI * 2, a.x + a.w / 2, a.y + a.h / 2);
+        const gradient = ctx.createConicGradient(0, a.x + a.w / 2, a.y + a.h / 2);
         for (const [stop, v, s] of TARGET_SWEEP) gradient.addColorStop(stop, shadeOf(a.color, v, s));
         ctx.save();
         ctx.strokeStyle = gradient;
@@ -340,13 +341,65 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
         ctx.shadowColor = a.color;
         ctx.shadowBlur = 14;
         ctx.setLineDash(a.border === 'dashed' ? TARGET_DASH : TARGET_MARCH);
-        ctx.lineDashOffset = -pulse * TARGET_MARCH_CYCLES * (a.border === 'dashed' ? DASH_PERIOD : MARCH_PERIOD);
-        drawRoundedRect(ctx, a.x, a.y, a.w, a.h, TARGET_RADIUS);
+        ctx.lineDashOffset = 0;
+        drawRoundedRect(
+          ctx,
+          a.x - TARGET_PAD,
+          a.y - TARGET_PAD,
+          a.w + TARGET_PAD * 2,
+          a.h + TARGET_PAD * 2,
+          TARGET_RADIUS + TARGET_PAD,
+        );
         ctx.stroke();
         ctx.restore();
         continue;
       }
       drawAnnotation(ctx, a, 0, 0);
+    }
+    const targetAnnotation = annotations.find((a) => a.id === TARGET_ID);
+    const markColor = targetAnnotation?.type === 'target' ? targetAnnotation.color : defaultTargetColor;
+    const ratio = screenshot.pixelRatio || 1;
+    if (cursorMark && !keyboardMark && screenshot.clickPoint && targetAnnotation?.type === 'target') {
+      const size = CURSOR_MARK_SIZE * ratio;
+      drawCursorMark(
+        ctx,
+        Math.max(0, Math.min(targetAnnotation.x + targetAnnotation.w + TARGET_PAD + 2, canvas.width - size * 0.7)),
+        Math.max(0, Math.min(targetAnnotation.y + targetAnnotation.h + TARGET_PAD + 2, canvas.height - size)),
+        size,
+        markColor,
+        screenshot.edits?.rightClick === true,
+      );
+      if (screenshot.edits?.rightClick) {
+        drawRightClickLabel(
+          ctx,
+          Math.max(
+            0,
+            Math.min(targetAnnotation.x + targetAnnotation.w + TARGET_PAD + 2 + size * 0.75, canvas.width - size * 2.6),
+          ),
+          Math.max(
+            0,
+            Math.min(targetAnnotation.y + targetAnnotation.h + TARGET_PAD + 2 - size * 0.15, canvas.height - size),
+          ),
+          size,
+        );
+      }
+    }
+    if (keyboardMark && targetAnnotation?.type === 'target') {
+      const size = KEYBOARD_MARK_SIZE * ratio;
+      const cursorSpace = 0;
+      drawKeyboardMark(
+        ctx,
+        Math.max(
+          0,
+          Math.min(
+            targetAnnotation.x + targetAnnotation.w + TARGET_PAD + 2 - size * 1.5 - cursorSpace,
+            canvas.width - size * 1.5,
+          ),
+        ),
+        Math.max(0, Math.min(targetAnnotation.y + targetAnnotation.h + TARGET_PAD + 2, canvas.height - size)),
+        size,
+        markColor,
+      );
     }
     if (gesture.draft) {
       ctx.save();
@@ -399,7 +452,22 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
       }
       ctx.restore();
     }
-  }, [annotations, gesture.draft, gesture.cropDraft, selectedId, bitmap, getScale, mode, viewport, pulse]);
+  }, [
+    annotations,
+    gesture.draft,
+    gesture.cropDraft,
+    selectedId,
+    bitmap,
+    getScale,
+    mode,
+    viewport,
+    cursorMark,
+    keyboardMark,
+    screenshot.clickPoint,
+    screenshot.pixelRatio,
+    screenshot.edits?.rightClick,
+    defaultTargetColor,
+  ]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -454,6 +522,32 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
     setSelectedId(null);
 
     if (activeTool === 'select') return;
+
+    if (activeTool === 'cursor') {
+      pushHistory();
+      const id = crypto.randomUUID();
+      const ratio = screenshot.pixelRatio || 1;
+      setAnnotations((prev) => [
+        ...prev,
+        keepInside({ id, type: 'cursor', x: p.x, y: p.y, size: CURSOR_MARK_SIZE * ratio, color }, img),
+      ]);
+      setActiveTool('select');
+      setSelectedId(id);
+      return;
+    }
+
+    if (activeTool === 'keyboard') {
+      pushHistory();
+      const id = crypto.randomUUID();
+      const ratio = screenshot.pixelRatio || 1;
+      setAnnotations((prev) => [
+        ...prev,
+        keepInside({ id, type: 'keyboard', x: p.x, y: p.y, size: KEYBOARD_MARK_SIZE * ratio, color }, img),
+      ]);
+      setActiveTool('select');
+      setSelectedId(id);
+      return;
+    }
 
     if (activeTool === 'text') {
       e.preventDefault();
@@ -718,6 +812,8 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
       ...screenshot.edits,
       annotations: annotations.filter((a) => a.id !== TARGET_ID),
       target: nextTarget,
+      cursorMark,
+      keyboardMark,
     };
     if (viewport && viewport !== screenshot.edits?.viewport) {
       nextEdits.viewport = viewport;
@@ -792,6 +888,34 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
               </>
             )}
           </div>
+
+          {screenshot.clickPoint && (
+            <Tip label={i18n.t('annotationEditor.cursorMark')}>
+              <button
+                type="button"
+                onClick={() => setCursorMark((v) => !v)}
+                aria-pressed={cursorMark}
+                className={`flex items-center justify-center w-9 h-8 rounded-lg transition-colors ${
+                  cursorMark ? 'bg-primary text-primary-foreground' : 'text-foreground/75 hover:bg-secondary'
+                }`}
+              >
+                <MousePointerClick size={16} />
+              </button>
+            </Tip>
+          )}
+
+          <Tip label={i18n.t('annotationEditor.keyboardMark')}>
+            <button
+              type="button"
+              onClick={() => setKeyboardMark((v) => !v)}
+              aria-pressed={keyboardMark}
+              className={`flex items-center justify-center w-9 h-8 rounded-lg transition-colors ${
+                keyboardMark ? 'bg-primary text-primary-foreground' : 'text-foreground/75 hover:bg-secondary'
+              }`}
+            >
+              <Keyboard size={16} />
+            </button>
+          </Tip>
 
           <div className="flex-1 flex items-center justify-end gap-1.5">
             {mode === 'crop' && viewport && (
@@ -943,31 +1067,35 @@ export function AnnotationEditor({ screenshot, tool, onDone, onCancel }: Annotat
                         </button>
                       </ColorPopover>
                     )}
-                    {selected.type !== 'text' && selected.type !== 'redact' && selected.type !== 'target' && (
-                      <MenuPopover
-                        label={i18n.t('annotationEditor.lineWidth')}
-                        items={LINE_WIDTH_ORDER.map((w) => (
-                          <DropdownMenuItem key={w} onSelect={() => setProp('lineWidth', w)}>
+                    {selected.type !== 'text' &&
+                      selected.type !== 'redact' &&
+                      selected.type !== 'target' &&
+                      selected.type !== 'cursor' &&
+                      selected.type !== 'keyboard' && (
+                        <MenuPopover
+                          label={i18n.t('annotationEditor.lineWidth')}
+                          items={LINE_WIDTH_ORDER.map((w) => (
+                            <DropdownMenuItem key={w} onSelect={() => setProp('lineWidth', w)}>
+                              <span
+                                className={`w-16 rounded-full ${LINE_WIDTHS[w] ? 'bg-foreground' : 'bg-foreground/20'}`}
+                                style={{ height: LINE_WIDTHS[w] || 2 }}
+                              />
+                            </DropdownMenuItem>
+                          ))}
+                        >
+                          <button type="button" className={TOOLBAR_TRIGGER}>
                             <span
-                              className={`w-16 rounded-full ${LINE_WIDTHS[w] ? 'bg-foreground' : 'bg-foreground/20'}`}
-                              style={{ height: LINE_WIDTHS[w] || 2 }}
+                              className={`w-7 rounded-full ${
+                                LINE_WIDTHS[selected.lineWidth ?? 'ms']
+                                  ? 'bg-primary-foreground'
+                                  : 'bg-primary-foreground/25'
+                              }`}
+                              style={{ height: LINE_WIDTHS[selected.lineWidth ?? 'ms'] || 2 }}
                             />
-                          </DropdownMenuItem>
-                        ))}
-                      >
-                        <button type="button" className={TOOLBAR_TRIGGER}>
-                          <span
-                            className={`w-7 rounded-full ${
-                              LINE_WIDTHS[selected.lineWidth ?? 'ms']
-                                ? 'bg-primary-foreground'
-                                : 'bg-primary-foreground/25'
-                            }`}
-                            style={{ height: LINE_WIDTHS[selected.lineWidth ?? 'ms'] || 2 }}
-                          />
-                          <ChevronDown size={10} className="opacity-60" />
-                        </button>
-                      </MenuPopover>
-                    )}
+                            <ChevronDown size={10} className="opacity-60" />
+                          </button>
+                        </MenuPopover>
+                      )}
                     {selected.type === 'box' && (
                       <Stepper
                         label={i18n.t('annotationEditor.cornerRadius')}

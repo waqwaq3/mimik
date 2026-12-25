@@ -156,7 +156,7 @@ pub fn start(callback: HookCallback) -> Result<()> {
   match started.recv_timeout(START_TIMEOUT) {
     Ok(true) => Ok(()),
     Ok(false) => Err(napi::Error::from_reason(
-      "macOS refused the event tap: Mimik needs Accessibility permission",
+      "macOS refused the event tap: 手順書作成支援アプリ needs Accessibility permission",
     )),
     Err(_) => Err(napi::Error::from_reason("the event tap did not start")),
   }

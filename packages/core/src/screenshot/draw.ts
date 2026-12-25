@@ -4,7 +4,10 @@ import { DEFAULT_LINE_HEIGHT, FONT_FAMILIES, LINE_WIDTHS } from './types';
 export type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 export const TARGET_STROKE = 3.5;
-export const TARGET_RADIUS = 12;
+export const TARGET_RADIUS = 6;
+export const TARGET_PAD = 4;
+export const CURSOR_MARK_SIZE = 36;
+export const KEYBOARD_MARK_SIZE = 44;
 
 export function drawRoundedRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
@@ -109,6 +112,63 @@ function drawBlurRedaction(ctx: Ctx, a: Rect, originX: number, originY: number) 
   );
 }
 
+export function drawCursorMark(ctx: Ctx, x: number, y: number, size: number, color: string, rightClick = false) {
+  const s = size / 24;
+  const pts: [number, number][] = [
+    [2, 1],
+    [2, 19],
+    [6.5, 15],
+    [9.5, 21.5],
+    [12.5, 20],
+    [9.5, 13.8],
+    [15.5, 13.8],
+  ];
+  ctx.save();
+  ctx.beginPath();
+  pts.forEach(([px, py], i) => {
+    if (i === 0) ctx.moveTo(x + px * s, y + py * s);
+    else ctx.lineTo(x + px * s, y + py * s);
+  });
+  ctx.closePath();
+  ctx.fillStyle = rightClick ? '#FFD43D' : '#FFFFFF';
+  ctx.strokeStyle = rightClick ? '#1A1A1A' : color;
+  ctx.lineWidth = Math.max(1.5, 1.8 * s);
+  ctx.lineJoin = 'round';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+  ctx.shadowBlur = 3 * s;
+  ctx.shadowOffsetY = 1.5 * s;
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.stroke();
+  ctx.restore();
+}
+
+export function drawKeyboardMark(ctx: Ctx, x: number, y: number, size: number, color: string) {
+  const w = size * 1.5;
+  const h = size;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+  ctx.shadowBlur = size * 0.08;
+  ctx.shadowOffsetY = size * 0.04;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1.5, size * 0.06);
+  drawRoundedRect(ctx, x, y, w, h, size * 0.18);
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.stroke();
+  ctx.fillStyle = color;
+  const keyW = w * 0.14;
+  const keyH = h * 0.16;
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 4; col++) {
+      ctx.fillRect(x + w * 0.1 + col * w * 0.21, y + h * (0.18 + row * 0.28), keyW, keyH);
+    }
+  }
+  ctx.fillRect(x + w * 0.28, y + h * 0.74, w * 0.44, keyH);
+  ctx.restore();
+}
+
 export function drawAnnotation(ctx: Ctx, a: Annotation, originX: number, originY: number) {
   ctx.save();
   switch (a.type) {
@@ -140,7 +200,14 @@ export function drawAnnotation(ctx: Ctx, a: Annotation, originX: number, originY
       ctx.strokeStyle = a.color;
       ctx.lineWidth = TARGET_STROKE;
       if (a.border === 'dashed') ctx.setLineDash([8, 5]);
-      drawRoundedRect(ctx, a.x, a.y, a.w, a.h, TARGET_RADIUS);
+      drawRoundedRect(
+        ctx,
+        a.x - TARGET_PAD,
+        a.y - TARGET_PAD,
+        a.w + TARGET_PAD * 2,
+        a.h + TARGET_PAD * 2,
+        TARGET_RADIUS + TARGET_PAD,
+      );
       ctx.stroke();
       break;
     case 'arrow': {
@@ -180,6 +247,12 @@ export function drawAnnotation(ctx: Ctx, a: Annotation, originX: number, originY
       for (let i = 2; i < a.points.length; i += 2) ctx.lineTo(a.points[i]!, a.points[i + 1]!);
       ctx.stroke();
       break;
+    case 'cursor':
+      drawCursorMark(ctx, a.x, a.y, a.size, a.color);
+      break;
+    case 'keyboard':
+      drawKeyboardMark(ctx, a.x, a.y, a.size, a.color);
+      break;
     case 'redact':
       if (a.style === 'solid') {
         ctx.fillStyle = '#1E1B4B';
@@ -190,4 +263,28 @@ export function drawAnnotation(ctx: Ctx, a: Annotation, originX: number, originY
       break;
   }
   ctx.restore();
+}
+
+export function drawRightClickLabel(ctx: Ctx, x: number, y: number, size: number) {
+  const label = '右クリック';
+  const fontPx = Math.max(12, size * 0.42);
+  ctx.save();
+  ctx.font = `700 ${fontPx}px 'Yu Gothic', sans-serif`;
+  const w = ctx.measureText(label).width + fontPx * 0.9;
+  const h = fontPx * 1.55;
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+  ctx.shadowBlur = size * 0.08;
+  ctx.shadowOffsetY = size * 0.04;
+  ctx.fillStyle = '#FFD43D';
+  ctx.strokeStyle = '#1A1A1A';
+  ctx.lineWidth = Math.max(1.5, size * 0.05);
+  drawRoundedRect(ctx, x, y, w, h, h / 2);
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.stroke();
+  ctx.fillStyle = '#1A1A1A';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x + fontPx * 0.45, y + h / 2 + 1);
+  ctx.restore();
+  return { width: w, height: h };
 }

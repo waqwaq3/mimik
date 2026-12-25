@@ -31,7 +31,6 @@ interface GuideStepListProps {
   onOpenEditor: (stepId: string, tool: 'annotate' | 'redact' | 'crop' | 'target') => void;
   readOnly?: boolean;
   onChanged?: () => void;
-  hasApiKey?: boolean;
   onCaptureMore?: (target: CaptureInsert) => void;
 }
 
@@ -44,7 +43,6 @@ export function GuideStepList({
   onOpenEditor,
   readOnly,
   onChanged,
-  hasApiKey,
   onCaptureMore,
 }: GuideStepListProps) {
   const {
@@ -237,7 +235,6 @@ export function GuideStepList({
                   onDuplicate={(stepId, place) => void handleDuplicate(new Set([stepId]), place)}
                   stepCount={stepCount}
                   readOnly={readOnly}
-                  hasApiKey={hasApiKey}
                   onChanged={onChanged}
                   isNew={newStepIds.has(step.id)}
                 />

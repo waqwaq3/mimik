@@ -60,6 +60,9 @@ app.whenReady().then(async () => {
     if (state === CaptureState.PAUSED) capture.send({ type: 'RESUME_CAPTURE' });
   };
   const pause = () => capture.send({ type: 'PAUSE_CAPTURE', reason: 'manual' });
+  const stored: Rect = { x: 120, y: 90, width: 640, height: 400 };
+  const written = saveRegion(stored);
+  const read = loadRegion();
   const overlay: CaptureOverlay = new CaptureOverlay(
     capture,
     (command) => {
@@ -73,9 +76,6 @@ app.whenReady().then(async () => {
     },
   );
 
-  const stored: Rect = { x: 120, y: 90, width: 640, height: 400 };
-  const written = saveRegion(stored);
-  const read = loadRegion();
   check(
     'region persists',
     read.x === written.x && read.y === written.y && read.width === written.width && read.height === written.height,
@@ -152,7 +152,7 @@ app.whenReady().then(async () => {
     intro !== null &&
       !commands.includes('start') &&
       overlay.state === CaptureState.ARMED &&
-      startCard.label === 'Starting…' &&
+      startCard.label === '開始中…' &&
       startCard.start === true &&
       introBounds?.width === overlay.region.width &&
       introBounds?.height === overlay.region.height,
@@ -199,13 +199,13 @@ app.whenReady().then(async () => {
       : 'content protection applied after show, so no hide is needed',
   );
   const drawn = await windowWithHash('controls')?.webContents.executeJavaScript(
-    "JSON.stringify({ paths: document.querySelectorAll('#mascot svg path').length, circles: document.querySelectorAll('#mascot svg circle').length, visible: !document.querySelector('#intro').hidden, hint: document.querySelector('#keyHint').textContent })",
+    "JSON.stringify({ emblem: document.querySelectorAll('#mascot img').length, visible: !document.querySelector('#intro').hidden, hint: document.querySelector('#keyHint').textContent })",
   );
-  const mascot = JSON.parse(String(drawn ?? '{}')) as { paths?: number; circles?: number; visible?: boolean; hint?: string };
+  const mascot = JSON.parse(String(drawn ?? '{}')) as { emblem?: number; visible?: boolean; hint?: string };
   check(
-    'the armed card draws the camera mascot and the start shortcut',
-    mascot.paths === 4 && mascot.circles === 5 && mascot.visible === true && mascot.hint === 'Tip: you can press Alt+Shift+1 to start and stop.',
-    `${mascot.paths} mascot paths, ${mascot.circles} circles, intro visible: ${mascot.visible}, hint: ${mascot.hint}`,
+    'the armed card draws the city emblem and the start shortcut',
+    mascot.emblem === 1 && mascot.visible === true && mascot.hint === 'ヒント： Alt+Shift+1で記録の開始と停止ができます。',
+    `${mascot.emblem} emblem images, intro visible: ${mascot.visible}, hint: ${mascot.hint}`,
   );
 
   const evaluate = (script: string) => windowWithHash('controls')?.webContents.executeJavaScript(script);
@@ -216,7 +216,7 @@ app.whenReady().then(async () => {
   const idle = await card("tip: document.querySelector('#tip').textContent, hint: document.querySelector('#keyHint').textContent");
   check(
     'recording with no steps waits for the first click',
-    idle.tip === 'Your first click will show up here.' && idle.hint === 'Tip: you can press Alt+Shift+3 to capture without clicking.',
+    idle.tip === '最初のクリックがここに表示されます。' && idle.hint === 'ヒント： Alt+Shift+3でクリックせずにキャプチャできます。',
     `tip: ${idle.tip}, hint: ${idle.hint}`,
   );
   const badgeWhileRecording = await card("badge: !document.querySelector('#badge').hidden && document.querySelector('#badge').textContent");
@@ -231,7 +231,7 @@ app.whenReady().then(async () => {
     'recording names its mode, and an empty pause is not a blank card',
     typeof badgeWhileRecording.badge === 'string' &&
       badgeWhileRecording.badge.length > 0 &&
-      resting.tip === 'Nothing is recorded while paused.' &&
+      resting.tip === '一時停止中は何も記録されません。' &&
       resting.intro === true &&
       resting.resting === true &&
       resting.hint === true,
@@ -245,7 +245,7 @@ app.whenReady().then(async () => {
   );
   check(
     'the first step replaces the instructions, with its source and app',
-    step.intro === 'none' && step.title === 'Click "Save"' && step.source === 'Basic' && step.meta === 'Step 1 · Explorer',
+    step.intro === 'none' && step.title === 'Click "Save"' && step.source === '基本' && step.meta === 'ステップ1 · Explorer',
     `intro display: ${step.intro}, title: ${step.title}, source: ${step.source}, meta: ${step.meta}`,
   );
 
@@ -260,7 +260,7 @@ app.whenReady().then(async () => {
   check(
     'a pending description keeps the rule-based title, then the AI text replaces it in place',
     pendingStep.title === 'Click "Save"' &&
-      pendingStep.source === 'Basic' &&
+      pendingStep.source === '基本' &&
       pendingStep.loaders === 0 &&
       rewritten.source === 'AI' &&
       rewritten.title === 'Save the file',
@@ -282,28 +282,6 @@ app.whenReady().then(async () => {
   await settle();
   check('removing the step reaches the host', commands.includes('deleteStep'), `commands: ${commands.join(', ')}`);
 
-  overlay.run('narration:start');
-  await settle();
-  check(
-    'turning narration on reaches the host and keeps recording',
-    commands.includes('narration:start') && overlay.state === CaptureState.RECORDING,
-    `state ${overlay.state}, commands: ${commands.join(', ')}`,
-  );
-
-  overlay.setNarration({ level: 0.8, speaking: true });
-  await settle();
-  const narrating = await card(
-    "shown: !document.querySelector('#voice').hidden, text: document.querySelector('#voice').textContent, height: document.body.scrollHeight",
-  );
-  overlay.setNarration(null);
-  await settle();
-  const quiet = await card("shown: !document.querySelector('#voice').hidden, height: document.body.scrollHeight");
-  check(
-    'narrating shows the meter, and it goes when narration stops',
-    narrating.shown === true && String(narrating.text).includes('Hearing you') && quiet.shown === false,
-    `while narrating: ${narrating.text} (${narrating.height}px); after: shown ${quiet.shown} (${quiet.height}px)`,
-  );
-
   overlay.setBusy(true);
   await settle();
   const whileBusy = await windowWithHash('controls')?.webContents.executeJavaScript(
@@ -317,7 +295,7 @@ app.whenReady().then(async () => {
   const printed = await card("percent: getComputedStyle(document.querySelector('#printer')).getPropertyValue('--p').trim()");
   check(
     'a capture in flight prints the photo at the reported percentage, over the last screenshot',
-    veil.text === 'Capturing step 2' &&
+    veil.text === 'ステップ2をキャプチャ中' &&
       veil.printer === true &&
       veil.remove === true &&
       veil.shot === 'hidden' &&
@@ -373,19 +351,6 @@ app.whenReady().then(async () => {
     shortTitle.height === veil.height && longTitle.height === veil.height && longTitle.preview < shortTitle.preview,
     `${veil.height} px while capturing, ${shortTitle.height} px with a short title, ${longTitle.height} px with a long one, preview ${shortTitle.preview} → ${longTitle.preview} px`,
   );
-  overlay.setAiFailure({ reason: 'rejected', provider: 'openai' });
-  await settle();
-  const failed = await card(
-    "shown: !document.querySelector('#aiNotice').hidden, text: document.querySelector('#aiNotice').textContent",
-  );
-  overlay.setAiFailure(null);
-  await settle();
-  const cleared = await card("shown: !document.querySelector('#aiNotice').hidden");
-  check(
-    'a failed AI description says why, in the extension words',
-    failed.shown === true && String(failed.text).includes('OpenAI') && cleared.shown === false,
-    `notice: ${failed.text}; after clearing shown: ${cleared.shown}`,
-  );
   const whenIdle = await windowWithHash('controls')?.webContents.executeJavaScript(
     "document.querySelector('#primary').disabled",
   );
@@ -393,8 +358,8 @@ app.whenReady().then(async () => {
     "JSON.stringify([...document.querySelectorAll('#foot button')].map((b) => b.id + ':' + b.textContent.trim()))",
   );
   check(
-    'Finish leads the footer, with the mic, Pause and Discard after it',
-    /^\["primary:Finish","mic:","secondary:","discard:"\]$/.test(String(order)),
+    'Finish leads the footer, with Pause and Discard after it',
+    /^\["primary:終了","secondary:","discard:"\]$/.test(String(order)),
     String(order),
   );
   check(
@@ -455,7 +420,7 @@ app.whenReady().then(async () => {
   );
   check(
     'the area editor uses the action bar and the crop frame',
-    look.buttons?.join('|') === 'CancelEsc|DoneEnter' && look.edge === 'dashed' && look.corner === 'rgb(79, 70, 229)',
+    look.buttons?.join('|') === 'キャンセルEsc|完了Enter' && look.edge === 'dashed' && look.corner === 'rgb(79, 70, 229)',
     `buttons ${look.buttons?.join(', ')}, edge ${look.edge}, corner ${look.corner}`,
   );
 
@@ -517,14 +482,14 @@ app.whenReady().then(async () => {
   const splashed = JSON.parse(
     String(
       await splash.webContents.executeJavaScript(
-        "JSON.stringify({ word: document.querySelector('#wordmark')?.textContent, paths: document.querySelectorAll('#mascot svg path').length, meter: Boolean(document.querySelector('#meter span')) })",
+        "JSON.stringify({ word: document.querySelector('#wordmark')?.textContent, paths: document.querySelectorAll('#mascot img').length, meter: Boolean(document.querySelector('#meter span')) })",
       ),
     ),
   ) as { word?: string; paths?: number; meter?: boolean };
   splash.destroy();
   check(
     'the loading screen draws the mascot, the name and the bar',
-    splashed.word === 'Mimik' && (splashed.paths ?? 0) >= 5 && splashed.meter === true,
+    splashed.word === '手順書作成支援アプリ' && (splashed.paths ?? 0) >= 1 && splashed.meter === true,
     `wordmark ${splashed.word}, ${splashed.paths} mascot paths, bar ${splashed.meter}`,
   );
 

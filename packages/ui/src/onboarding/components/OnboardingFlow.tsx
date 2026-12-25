@@ -1,67 +1,48 @@
-import { Fragment, type ReactNode, useState } from 'react';
-import type { ValidateKey } from '../../ai/types';
+import { i18n, localStorage } from '@mimik/core/env';
+import { Fragment, type ReactNode, useEffect, useState } from 'react';
 import { MascotIcon } from '../../common/components/MascotIcon';
 import type { StepProps } from '../types';
-import { LetterStep } from './LetterStep';
 import { MakeItYoursStep } from './MakeItYoursStep';
-import { ReadyStep } from './ReadyStep';
 import { WelcomeStep } from './WelcomeStep';
-import { WriteStepsStep } from './WriteStepsStep';
 
 interface OnboardingFlowProps {
-  validate: ValidateKey;
-  requestMicrophoneAccess: () => Promise<void>;
-  microphoneAccess?: ReactNode;
-  microphoneLocked?: boolean;
-  voice?: boolean;
   extraRows?: ReactNode;
   extraStep?: (nav: StepProps) => ReactNode;
-  readyAside: ReactNode;
+  aside?: ReactNode;
   onFinish: () => void;
 }
 
-export function OnboardingFlow({
-  validate,
-  requestMicrophoneAccess,
-  microphoneAccess,
-  microphoneLocked,
-  voice = true,
-  extraRows,
-  extraStep,
-  readyAside,
-  onFinish,
-}: OnboardingFlowProps) {
+export function OnboardingFlow({ extraRows, extraStep, aside, onFinish }: OnboardingFlowProps) {
   const [step, setStep] = useState(0);
-  const last = extraStep ? 5 : 4;
+  const last = extraStep ? 2 : 1;
   const next = () => setStep((s) => Math.min(s + 1, last));
   const back = () => setStep((s) => Math.max(s - 1, 0));
+
+  useEffect(() => {
+    if (step === last) void localStorage.set({ onboardingCompleted: true });
+  }, [step, last]);
+
   const steps = [
     <WelcomeStep key="welcome" onNext={next} />,
-    <WriteStepsStep
-      key="write"
-      onNext={next}
-      onBack={back}
-      validate={validate}
-      voice={voice}
-      requestMicrophoneAccess={requestMicrophoneAccess}
-      microphoneAccess={microphoneAccess}
-      microphoneLocked={microphoneLocked}
-    />,
     ...(extraStep ? [<Fragment key="extra">{extraStep({ onNext: next, onBack: back })}</Fragment>] : []),
-    <MakeItYoursStep key="make" onNext={next} onBack={back} extraRows={extraRows} />,
-    <ReadyStep key="ready" aside={readyAside} onNext={next} />,
-    <LetterStep key="letter" onFinish={onFinish} />,
+    <Fragment key="make">
+      <MakeItYoursStep
+        onNext={onFinish}
+        onBack={back}
+        extraRows={extraRows}
+        aside={aside}
+        nextLabel={i18n.t('onboarding.openApp')}
+      />
+    </Fragment>,
   ];
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="flex items-center gap-2 px-6 pt-5 text-[17px] font-bold">
         <MascotIcon size={32} />
-        Mimik
+        手順書作成支援アプリ
       </header>
-      <main
-        className={`mx-auto flex w-full flex-1 flex-col justify-center gap-3.5 px-4 py-6 ${step === last - 1 ? 'max-w-[1040px]' : 'max-w-[640px]'}`}
-      >
+      <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col justify-center gap-3.5 px-4 py-6">
         {steps[step]}
       </main>
     </div>

@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   calls: [] as { m: string; a: unknown[] }[],
   pages: 1,
   current: 1,
+  fontBroken: false,
 }));
 
 const branding = vi.hoisted(() => ({
@@ -29,7 +30,12 @@ vi.mock('jspdf', () => {
     };
   class FakeDoc {
     setFontSize = record('setFontSize');
-    setFont = record('setFont');
+    current = 'helvetica';
+
+    setFont(...a: unknown[]) {
+      this.current = String(a[0]);
+      state.calls.push({ m: 'setFont', a });
+    }
     setTextColor = record('setTextColor');
     setDrawColor = record('setDrawColor');
     setLineWidth = record('setLineWidth');
@@ -65,8 +71,25 @@ vi.mock('jspdf', () => {
     }
 
     getTextWidth(text: string) {
+      if (state.fontBroken && this.current === 'MimikSymbols') throw new TypeError('no widths');
       return String(text).length * 1.6;
     }
+
+    addFileToVFS = record('addFileToVFS');
+
+    addFont(...a: unknown[]) {
+      state.calls.push({ m: 'addFont', a });
+    }
+
+    getFont() {
+      return { fontName: 'helvetica', fontStyle: 'normal' };
+    }
+
+    getLineHeight() {
+      return 12.65;
+    }
+
+    internal = { scaleFactor: 2.834645669291339 };
 
     output() {
       return new Blob(['pdf']);
@@ -144,12 +167,46 @@ beforeEach(() => {
   state.calls = [];
   state.pages = 1;
   state.current = 1;
+  state.fontBroken = false;
   branding.value = { logo: null, footer: '', attribution: false, accent: '#4F46E5', custom: false };
   vi.mocked(renderScreenshot).mockClear();
   vi.mocked(renderScreenshot).mockResolvedValue(new Blob(['jpeg']));
 });
 
 describe('exportGuideAsPDF', () => {
+  it('falls back to the base font when the symbol font will not load', async () => {
+    state.fontBroken = true;
+    const steps = [makeStep(0, { description: 'Press \u2318S to save' })];
+    await expect(exportGuideAsPDF(guide, steps, shotsFor(steps), opts())).resolves.toBeInstanceOf(Blob);
+    expect(texts()).toContain('Press \u2318S to save');
+  });
+
+  it('embeds no font when nothing needs a symbol', async () => {
+    const steps = [makeStep(0, { description: 'Click the Save button' })];
+    await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: false }));
+
+    expect(count('addFont')).toBe(0);
+  });
+
+  it('registers the symbol font once', async () => {
+    const steps = [makeStep(0, { description: 'Press \u2318S' }), makeStep(1, { description: 'Then \u2318C' })];
+    await exportGuideAsPDF(guide, steps, shotsFor(steps), opts());
+
+    expect(count('addFileToVFS')).toBe(1);
+    expect(count('addFont')).toBe(1);
+  });
+
+  it('draws a mac shortcut as text split across the base and symbol fonts', async () => {
+    const steps = [makeStep(0, { description: 'Press \u2318S to save' })];
+    await exportGuideAsPDF(guide, steps, shotsFor(steps), opts());
+
+    expect(texts()).toContain('Press ');
+    expect(texts()).toContain('\u2318');
+    expect(texts()).toContain('S to save');
+    const fonts = state.calls.filter((c) => c.m === 'setFont').map((c) => c.a[0]);
+    expect(fonts).toContain('MimikSymbols');
+  });
+
   it('returns a blob', async () => {
     const steps = [makeStep(0)];
     await expect(exportGuideAsPDF(guide, steps, shotsFor(steps), opts())).resolves.toBeInstanceOf(Blob);
@@ -167,7 +224,15 @@ describe('exportGuideAsPDF', () => {
     const steps = [makeStep(0)];
     await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: false }));
 
+    expect(texts()).not.toContain('03');
+  });
+
+  it('puts no eyebrow label above the cover title', async () => {
+    const steps = [makeStep(0)];
+    await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: true }));
+
     expect(texts()).not.toContain('export.guideLabel');
+    expect(texts()).toContain('Reset your password');
   });
 
   it('writes the guide description as a cover paragraph', async () => {
@@ -198,14 +263,14 @@ describe('exportGuideAsPDF pagination', () => {
 
   it('keeps a single tall step on one page rather than looping onto blank pages', async () => {
     const steps = [makeStep(0)];
-    await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: false }));
+    await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: false, toc: false }));
 
     expect(count('addPage')).toBe(0);
   });
 
   it('adds a page for the first step block when a cover is present', async () => {
     const steps = [makeStep(0)];
-    await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: true }));
+    await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: true, toc: false }));
 
     expect(count('addPage')).toBe(1);
   });
@@ -225,7 +290,7 @@ describe('exportGuideAsPDF pagination', () => {
     await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: false }));
 
     const visited = state.calls.filter((c) => c.m === 'setPage').map((c) => c.a[0]);
-    expect(visited).toEqual(Array.from({ length: state.pages }, (_, i) => i + 1));
+    expect(visited).toEqual([1, ...Array.from({ length: state.pages }, (_, i) => i + 1)]);
   });
 
   it('labels a page carrying one step differently from a range', async () => {
@@ -398,7 +463,7 @@ describe('exportGuideAsPDF branding', () => {
       logo: { dataUrl: 'data:image/png;base64,AAA', width: 100, height: 40 },
     };
     const steps = Array.from({ length: 5 }, (_, i) => makeStep(i));
-    await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: false, screenshots: false }));
+    await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: false, screenshots: false, toc: false }));
 
     expect(count('addImage')).toBe(state.pages);
   });
@@ -441,5 +506,14 @@ describe('exportGuideAsPDF blocks', () => {
     await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: true }));
 
     expect(texts()).toContain('02');
+  });
+});
+
+describe('exportGuideAsPDF table of contents', () => {
+  it('adds a TOC page listing steps with page numbers', async () => {
+    const steps = [makeStep(0), makeStep(1)];
+    await exportGuideAsPDF(guide, steps, shotsFor(steps), opts({ cover: true }));
+    expect(state.pages).toBeGreaterThanOrEqual(3);
+    expect(texts().join(' ')).toContain('export.toc');
   });
 });

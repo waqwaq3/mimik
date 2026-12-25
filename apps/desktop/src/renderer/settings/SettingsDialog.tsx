@@ -2,15 +2,7 @@ import { i18n } from '@mimik/core/env';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, SavedBadge, useSavedFlash } from '@mimik/ui';
 import { SettingsPanel } from './SettingsPanel';
 
-export function SettingsDialog({
-  open,
-  onOpenChange,
-  startOnKeys = false,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  startOnKeys?: boolean;
-}) {
+export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { saved, flash } = useSavedFlash();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -19,7 +11,7 @@ export function SettingsDialog({
           <DialogTitle className="text-[15px] font-bold">{i18n.t('settings.title')}</DialogTitle>
           <SavedBadge saved={saved} />
         </DialogHeader>
-        <SettingsPanel onSaved={flash} startOnKeys={startOnKeys} />
+        <SettingsPanel onSaved={flash} />
       </DialogContent>
     </Dialog>
   );

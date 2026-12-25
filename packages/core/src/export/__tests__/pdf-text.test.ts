@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boxFrom, layout, needsRaster, rasterFonts, segments, wrap } from '@/core/export/pdf-text';
+import { boxFrom, layout, needsRaster, rasterFonts, segments, symbolRuns, wrap } from '@/core/export/pdf-text';
 
 describe('needsRaster', () => {
   it('leaves latin text on the vector path', () => {
@@ -26,6 +26,59 @@ describe('needsRaster', () => {
 
   it('rasterises latin mixed with a single non-latin character', () => {
     expect(needsRaster('Open 设置 page')).toBe(true);
+  });
+
+  it('leaves mac shortcut symbols on the vector path', () => {
+    expect(needsRaster('Press ⌘S')).toBe(false);
+    expect(needsRaster('Press ⌃⌥⇧⌘K')).toBe(false);
+  });
+
+  it('leaves the arrow on the vector path', () => {
+    expect(needsRaster('Settings → General')).toBe(false);
+  });
+
+  it('leaves common marks on the vector path', () => {
+    for (const text of ['Enable ✓', 'Failed ✗', 'Starred ★', 'Careful ⚠', 'Back ←', 'Play ▶']) {
+      expect(needsRaster(text)).toBe(false);
+    }
+  });
+
+  it('still rasterises emoji', () => {
+    expect(needsRaster('Click Save 🎉')).toBe(true);
+  });
+});
+
+describe('symbolRuns', () => {
+  it('returns one plain run for text with no symbols', () => {
+    expect(symbolRuns('Click Save')).toEqual([{ text: 'Click Save', symbol: false }]);
+  });
+
+  it('splits a shortcut into plain and symbol runs', () => {
+    expect(symbolRuns('Press ⌘S')).toEqual([
+      { text: 'Press ', symbol: false },
+      { text: '⌘', symbol: true },
+      { text: 'S', symbol: false },
+    ]);
+  });
+
+  it('keeps winansi punctuation on the base font', () => {
+    expect(symbolRuns('“quoted” • dash – ellipsis…')).toEqual([{ text: '“quoted” • dash – ellipsis…', symbol: false }]);
+  });
+
+  it('groups adjacent symbols into one run', () => {
+    expect(symbolRuns('⌃⌥⇧⌘K')).toEqual([
+      { text: '⌃⌥⇧⌘', symbol: true },
+      { text: 'K', symbol: false },
+    ]);
+  });
+
+  it('rejoins to the original text', () => {
+    const text = 'Go to Settings → General, then press ⌘S';
+    expect(
+      symbolRuns(text)
+        .map((run) => run.text)
+        .join(''),
+    ).toBe(text);
   });
 });
 
@@ -149,20 +202,10 @@ describe('layout', () => {
 });
 
 describe('rasterFonts', () => {
-  const firstCjk = (locale: string) => /"Noto Sans CJK (\w+)"/.exec(rasterFonts(locale))?.[1];
-
-  it("puts the guide language's CJK font first, so shared characters take its letterforms", () => {
-    expect(firstCjk('ja')).toBe('JP');
-    expect(firstCjk('ko')).toBe('KR');
-    expect(firstCjk('zh-TW')).toBe('TC');
-    expect(firstCjk('zh-CN')).toBe('SC');
-  });
-
-  it('keeps Simplified Chinese first for other languages and still covers every script', () => {
-    const fonts = rasterFonts('en');
-    expect(firstCjk('en')).toBe('SC');
-    for (const face of ['JP', 'KR', 'TC']) expect(fonts).toContain(`"Noto Sans CJK ${face}"`);
-    expect(fonts.startsWith('"Noto Sans"')).toBe(true);
+  it('puts Yu Gothic first for Japanese text', () => {
+    const fonts = rasterFonts();
+    expect(fonts.startsWith('"Yu Gothic"')).toBe(true);
+    expect(fonts).toContain('"Noto Sans CJK JP"');
     expect(fonts.endsWith('sans-serif')).toBe(true);
   });
 });

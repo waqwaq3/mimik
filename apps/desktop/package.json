@@ -1,6 +1,6 @@
 {
   "name": "@mimik/desktop",
-  "version": "1.2.0",
+  "version": "1.4.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -9,6 +9,7 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "pack": "electron-vite build && electron-builder --dir",
+    "dist": "electron-vite build && electron-builder --win nsis",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "check:capture": "electron-vite build && electron out/main/check-capture.js",
     "check:storage": "electron-vite build && electron out/main/check-storage.js",
@@ -21,7 +22,6 @@
     "@mimik/core": "workspace:*",
     "@mimik/ui": "workspace:*",
     "dexie": "^4.4.7",
-    "electron-updater": "^6.8.11",
     "get-windows": "^9.3.0",
     "lucide-react": "^1.86.0",
     "node-screenshots": "^0.2.8",
@@ -44,7 +44,7 @@
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.1"
   },
-  "description": "Turns your clicks into step-by-step guides with annotated screenshots",
+  "description": "クリック操作を記録して手順書を作成するアプリ",
   "author": {
     "name": "Westpoint",
     "email": "hello@westpoint.io"

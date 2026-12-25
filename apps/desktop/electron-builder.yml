@@ -1,10 +1,9 @@
 appId: io.westpoint.mimik
-productName: Mimik
-executableName: Mimik
+productName: 手順書作成支援アプリ
+executableName: 手順書作成支援アプリ
 extraMetadata:
-  name: mimik
-  productName: Mimik
-  homepage: https://github.com/westpoint-io/mimik
+  name: 手順書作成支援アプリ
+  productName: 手順書作成支援アプリ
 npmRebuild: false
 beforePack: scripts/stage-addon.cjs
 afterPack: scripts/after-pack.cjs
@@ -34,14 +33,11 @@ extraResources:
     to: LICENSE.txt
 fileAssociations:
   - ext: mimik
-    name: Mimik guide
-    description: Mimik guide
+    name: 手順書アプリファイル
+    description: 手順書アプリファイル
     role: Editor
     mimeType: application/x-mimik
-publish:
-  provider: github
-  owner: westpoint-io
-  repo: mimik
+publish: null
 mac:
   category: public.app-category.productivity
   artifactName: ${productName}-${version}-${arch}.${ext}
@@ -51,12 +47,15 @@ mac:
   entitlements: resources/entitlements.mac.plist
   entitlementsInherit: resources/entitlements.mac.plist
   extendInfo:
-    NSMicrophoneUsageDescription: Mimik listens while you narrate a recording, when you turn narration on.
+    NSMicrophoneUsageDescription: 手順書作成支援アプリが記録中の音声を聞き取ります。
     LSMinimumSystemVersion: "11.0"
 win:
   target:
     - nsis
 nsis:
+  installerHeader: installerHeader.bmp
+  installerSidebar: installerSidebar.bmp
+  uninstallerSidebar: uninstallerSidebar.bmp
   artifactName: ${productName}-${version}.${ext}
   oneClick: false
   perMachine: false
@@ -67,7 +66,7 @@ nsis:
 linux:
   executableName: mimik
   category: Utility
-  synopsis: Step-by-step guides from your clicks
+  synopsis: クリック操作から手順書を作成するアプリ
   artifactName: ${productName}-${version}-${arch}.${ext}
   icon: linux/icons
   target:

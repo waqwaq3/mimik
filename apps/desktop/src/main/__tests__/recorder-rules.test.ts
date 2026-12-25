@@ -19,8 +19,10 @@ vi.mock('../capture/native', () => ({ loadNative: () => null }));
 import type { ScreenElement } from '../capture/element';
 import type { KeyAction } from '../capture/input-hook';
 import {
+  captureDebugLine,
   clickAction,
   DesktopRecorder,
+  frameChoice,
   frameFor,
   isBoundShortcut,
   isRepeatClick,
@@ -29,6 +31,7 @@ import {
   shouldCapture,
   typedTextFor,
 } from '../capture/recorder';
+import { cropRect } from '../capture/screenshot';
 import {
   DEFAULT_CAPTURE_SETTINGS,
   MAX_TYPING_DEBOUNCE_MS,
@@ -128,6 +131,43 @@ describe('clicks', () => {
     expect(frameFor('window', inside, region, elsewhere)).toEqual(DISPLAY);
     expect(frameFor('window', inside, region, null)).toEqual(DISPLAY);
     expect(frameFor('area', outside, region, window)).toEqual(region);
+  });
+
+  it('reports why window mode falls back to the whole display', () => {
+    const window = { x: 100, y: 100, width: 400, height: 300 };
+    expect(frameChoice('window', inside, region, window)).toEqual({ frame: window, fallback: null });
+    expect(frameChoice('window', inside, region, null)).toEqual({ frame: DISPLAY, fallback: 'no-window' });
+    expect(frameChoice('window', { x: 1500, y: 900 }, region, window)).toEqual({
+      frame: DISPLAY,
+      fallback: 'outside-window',
+    });
+    expect(frameChoice('area', outside, region, null)).toEqual({ frame: region, fallback: null });
+  });
+
+  it('crops an area in physical pixels at any display scale', () => {
+    const area = { x: 100, y: 80, width: 400, height: 300 };
+    for (const scale of [1, 1.25, 1.5, 2]) {
+      const frame = { width: DISPLAY.width * scale, height: DISPLAY.height * scale };
+      expect(cropRect(area, DISPLAY, frame, scale)).toEqual({
+        x: 100 * scale,
+        y: 80 * scale,
+        width: 400 * scale,
+        height: 300 * scale,
+        scale,
+      });
+    }
+  });
+
+  it('crops relative to a secondary display offset', () => {
+    const display = { x: 1920, y: -200, width: 1280, height: 720 };
+    const area = { x: 2020, y: -120, width: 640, height: 360 };
+    expect(cropRect(area, display, { width: 1920, height: 1080 }, 1.5)).toEqual({
+      x: 150,
+      y: 120,
+      width: 960,
+      height: 540,
+      scale: 1.5,
+    });
   });
 
   it('widens a window frame to the menus open over its edge', () => {
@@ -230,10 +270,32 @@ describe('typed text', () => {
     expect(typedTextFor(editor('a short note'), 'a sho')).toBe('a short note');
     expect(typedTextFor(editor(null), 'typed')).toBe('typed');
     expect(typedTextFor({ ...editor('﻿hi​'), role: 'textbox' }, '')).toBe('hi');
-    expect(typedTextFor({ ...editor('Save'), role: 'button' }, 'typed')).toBeNull();
+    expect(typedTextFor({ ...editor('Save'), role: 'button' }, 'typed')).toBe('typed');
+    expect(typedTextFor({ ...editor('Save'), role: 'button' }, '')).toBeNull();
+    expect(typedTextFor(null, 'typed')).toBe('typed');
+    expect(typedTextFor(null, '')).toBeNull();
+    expect(typedTextFor({ ...editor('あいう'), role: 'cell' }, 'aiu')).toBe('あいう');
     expect(typedTextFor(editor('x'.repeat(201)), 'ab')).toBe('ab');
     expect(typedTextFor(editor('y'.repeat(200)), 'ab')).toBe('y'.repeat(200));
     expect(typedTextFor(editor('Last login\n➜  ~ testing'), 'testing')).toBe('testing');
     expect(typedTextFor(editor('line one\nline two'), '')).toBe('line one\nline two');
+  });
+});
+
+describe('capture debug line', () => {
+  it('reports mode, point, window, frame, fallback and element in DIP', () => {
+    const line = captureDebugLine({
+      mode: 'window',
+      point: { x: 500, y: 400 },
+      window: null,
+      frame: DISPLAY,
+      fallback: 'no-window',
+      element: null,
+    });
+    expect(line).toContain('mode=window');
+    expect(line).toContain('pointDip=500,400');
+    expect(line).toContain('windowDip=none');
+    expect(line).toContain('fallback=no-window');
+    expect(line).toContain('element=none');
   });
 });

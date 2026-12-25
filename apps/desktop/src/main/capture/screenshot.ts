@@ -16,7 +16,11 @@ export interface Capture {
 }
 
 function monitorAt(x: number, y: number): Monitor {
-  const found = Monitor.fromPoint(Math.round(x), Math.round(y));
+  const point =
+    process.platform === 'win32' && typeof screen.dipToScreenPoint === 'function'
+      ? screen.dipToScreenPoint({ x, y })
+      : { x, y };
+  const found = Monitor.fromPoint(Math.round(point.x), Math.round(point.y));
   if (found) return found;
   const all = Monitor.all();
   if (all.length === 0) throw new Error('no monitors available');
@@ -33,6 +37,24 @@ async function openMenus(): Promise<Rect[]> {
   }
 }
 
+export function cropRect(
+  area: Rect,
+  display: Rect,
+  frame: { width: number; height: number },
+  scaleFactor: number,
+): Rect & { scale: number } {
+  const scale = display.width > 0 ? frame.width / display.width : scaleFactor;
+  const x = clamp(Math.round((area.x - display.x) * scale), 0, Math.max(0, frame.width - 1));
+  const y = clamp(Math.round((area.y - display.y) * scale), 0, Math.max(0, frame.height - 1));
+  return {
+    x,
+    y,
+    width: clamp(Math.round(area.width * scale), 1, frame.width - x),
+    height: clamp(Math.round(area.height * scale), 1, frame.height - y),
+    scale,
+  };
+}
+
 export type Frame = ((area: Rect) => Promise<Capture>) & { menus?: Rect[] };
 
 export async function grabDisplay(point: { x: number; y: number }): Promise<Frame> {
@@ -41,11 +63,7 @@ export async function grabDisplay(point: { x: number; y: number }): Promise<Fram
   const [frame, menus] = await Promise.all([monitor.captureImage(), openMenus()]);
 
   const crop: Frame = async (area) => {
-    const scale = display.width > 0 ? frame.width / display.width : scaleFactor;
-    const x = clamp(Math.round((area.x - display.x) * scale), 0, Math.max(0, frame.width - 1));
-    const y = clamp(Math.round((area.y - display.y) * scale), 0, Math.max(0, frame.height - 1));
-    const width = clamp(Math.round(area.width * scale), 1, frame.width - x);
-    const height = clamp(Math.round(area.height * scale), 1, frame.height - y);
+    const { x, y, width, height, scale } = cropRect(area, display, frame, scaleFactor);
 
     const cropped = width === frame.width && height === frame.height ? frame : await frame.crop(x, y, width, height);
     const png = await cropped.toPng(true);

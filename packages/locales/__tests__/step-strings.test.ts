@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { unwrapQuotes } from '@/core/capture/ai/text';
 import { SCRUB_PLACEHOLDER, scrubValues, typedValues } from '@/core/transfer/scrub';
 import { LOCALES, renderMessage } from './read-locale';
 
@@ -48,22 +47,3 @@ describe('bundle redaction over localized descriptions', () => {
   }
 });
 
-describe('bundle redaction over AI-written descriptions', () => {
-  const shapes = [
-    { name: 'a sentence opening with the quoted value', text: '"$1" in das Feld $2 eingeben' },
-    { name: 'a sentence closing with the quoted value', text: '在 $2 字段中输入 "$1"' },
-    { name: 'a sentence quoting the value mid-way', text: 'Type "$1" in $2' },
-    { name: 'a description the model wrapped whole', text: '"Type "$1" in $2"' },
-    { name: 'a Japanese sentence quoting the value in corner brackets', text: '$2 に「$1」と入力' },
-    { name: 'a Chinese sentence quoting the value in curly quotes', text: '在 $2 中输入“$1”' },
-  ];
-
-  for (const { name, text } of shapes) {
-    it(`redacts a short value in ${name}`, () => {
-      const written = unwrapQuotes(text.replace('$1', 'abc').replace('$2', 'Email'));
-      const scrubbed = scrubValues(written, typedValues([{ inputValue: 'abc' }]));
-      expect(scrubbed).not.toContain('abc');
-      expect(scrubbed).toContain(SCRUB_PLACEHOLDER);
-    });
-  }
-});

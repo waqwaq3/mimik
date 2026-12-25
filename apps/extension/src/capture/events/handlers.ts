@@ -18,7 +18,7 @@ import { isReplayedClick, replayClick, replayInit, shouldInterceptClick } from '
 import { keyCombo } from '@/core/capture/key-combo';
 import type { CaptureSink } from '@/core/capture/sink';
 import type { StepAction } from '@/core/capture/step-action';
-import { DEFAULT_TARGET_COLOR } from '@/core/screenshot/types';
+import { DEFAULT_TARGET_COLOR, resolveTargetColor } from '@/core/screenshot/types';
 import { localStorage } from '@/lib/browser-api/local-storage';
 import { HoverRing } from '@/lib/hover-ring';
 import { InputSession } from './input-session';
@@ -83,7 +83,7 @@ class CaptureController {
     if (changes.recordKeys) this.recordKeys = changes.recordKeys.newValue === true;
     if (changes.recordTyping) this.recordTyping = changes.recordTyping.newValue !== false;
     const color = changes.targetColor?.newValue;
-    if (typeof color === 'string' && color) this.ring.setColor(color);
+    if (typeof color === 'string' && color) this.ring.setColor(resolveTargetColor(color));
   };
 
   constructor(
@@ -115,7 +115,7 @@ class CaptureController {
       localStorage
         .get(['targetColor'])
         .then(({ targetColor }) => {
-          if (typeof targetColor === 'string' && targetColor) this.ring.setColor(targetColor);
+          this.ring.setColor(resolveTargetColor(targetColor));
         })
         .catch(() => {});
     }

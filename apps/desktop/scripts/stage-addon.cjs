@@ -17,7 +17,11 @@ exports.default = async ({ electronPlatformName, arch }) => {
   const binary = BINARIES[target];
   if (!binary) throw new Error(`No capture addon is mapped for ${target}.`);
   if (!existsSync(join(SOURCE, binary))) {
-    throw new Error(`${binary} is missing. Build the capture addon for ${target} before packaging.`);
+    throw new Error(
+      `${binary} がありません。packages/capture-native/ に配置してからパッケージングしてください` +
+        `（pnpm install ではビルドされません。配置用zipの展開、pnpm build:native でのビルド、` +
+        `またはCIでのビルドが必要です）。対象: ${target}`,
+    );
   }
   rmSync(TARGET, { recursive: true, force: true });
   mkdirSync(TARGET, { recursive: true });

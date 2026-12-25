@@ -3,7 +3,8 @@ import { i18n } from '@/core/env';
 import { fitLogo, loadBranding } from '@/core/export/branding';
 import { type ExportOptions, IMAGE_SCALE_FACTORS, loadExportOptions } from '@/core/export/options';
 import { CONTENT_BOTTOM_MM, HEAD_BAND_MM, PAGE_MARGIN_MM, STEP_TOP_MM } from '@/core/export/page';
-import { measurer, needsRaster, rasterize, wrap } from '@/core/export/pdf-text';
+import { measurer, needsRaster, rasterize, symbolRuns, wrap } from '@/core/export/pdf-text';
+import { SYMBOL_FONT } from '@/core/export/symbol-font';
 import {
   blobToDataUrl,
   clampLines,
@@ -33,8 +34,8 @@ const PAGE_W = 210;
 const PAGE_H = 297;
 const MARGIN = PAGE_MARGIN_MM;
 const CONTENT_W = PAGE_W - MARGIN * 2;
-const NUM_COL = 22;
-const COL_GAP = 8;
+const NUM_COL = 12;
+const COL_GAP = 4;
 const TEXT_COL = CONTENT_W - NUM_COL - COL_GAP;
 const TEXT_X = MARGIN + NUM_COL + COL_GAP;
 const RIGHT = PAGE_W - MARGIN;
@@ -72,22 +73,70 @@ const CALLOUT_PAD_Y = 4;
 const CALLOUT_BAR_W = 2;
 const CALLOUT_RADIUS = 2;
 
-const INK: [number, number, number] = [30, 27, 75];
-const MUTED: [number, number, number] = [107, 114, 128];
-const HAIR: [number, number, number] = [229, 231, 235];
+const INK: [number, number, number] = [26, 26, 26];
+const MUTED: [number, number, number] = [77, 77, 77];
+const HAIR: [number, number, number] = [217, 217, 217];
 const PAPER: [number, number, number] = [255, 255, 255];
 
 type Rgb = readonly [number, number, number];
 
+const SYMBOL_FILE = 'mimik-symbols.ttf';
+const SYMBOL_FAMILY = 'MimikSymbols';
+const symbolFontState = new WeakMap<jsPDF, boolean>();
+
+function symbolFontReady(doc: jsPDF): boolean {
+  const known = symbolFontState.get(doc);
+  if (known !== undefined) return known;
+  const previous = doc.getFont();
+  let ready = false;
+  try {
+    doc.addFileToVFS(SYMBOL_FILE, SYMBOL_FONT);
+    doc.addFont(SYMBOL_FILE, SYMBOL_FAMILY, 'normal');
+    doc.setFont(SYMBOL_FAMILY, 'normal');
+    ready = Number.isFinite(doc.getTextWidth('\u2318'));
+  } catch (err) {
+    logger.warn('PDF: the symbol font did not load, falling back to rasterised glyphs', err);
+    ready = false;
+  }
+  doc.setFont(previous.fontName, previous.fontStyle);
+  symbolFontState.set(doc, ready);
+  return ready;
+}
+
+function hasSymbols(text: string): boolean {
+  return symbolRuns(text).some((run) => run.symbol);
+}
+
+function needsPicture(doc: jsPDF, text: string): boolean {
+  if (needsRaster(text)) return true;
+  return hasSymbols(text) && !symbolFontReady(doc);
+}
+
+function mixedWidth(doc: jsPDF, text: string, bold: boolean): number {
+  let total = 0;
+  for (const run of symbolRuns(text)) {
+    doc.setFont(run.symbol ? SYMBOL_FAMILY : 'helvetica', run.symbol ? 'normal' : bold ? 'bold' : 'normal');
+    total += doc.getTextWidth(run.text);
+  }
+  doc.setFont('helvetica', bold ? 'bold' : 'normal');
+  return total;
+}
+
 function splitFor(doc: jsPDF, text: string, maxWidth: number, size: number, bold: boolean): string[] {
-  if (!needsRaster(text)) return doc.splitTextToSize(text, maxWidth);
-  const measure = measurer(size, bold);
-  return measure ? wrap(text, maxWidth, measure) : doc.splitTextToSize(text, maxWidth);
+  if (needsPicture(doc, text)) {
+    const measure = measurer(size, bold);
+    return measure ? wrap(text, maxWidth, measure) : doc.splitTextToSize(text, maxWidth);
+  }
+  if (!hasSymbols(text)) return doc.splitTextToSize(text, maxWidth);
+  doc.setFontSize(size);
+  return wrap(text, maxWidth, (part) => mixedWidth(doc, part, bold));
 }
 
 function widthOf(doc: jsPDF, text: string, size: number, bold: boolean): number {
-  if (!needsRaster(text)) return doc.getTextWidth(text);
-  return measurer(size, bold)?.(text) ?? doc.getTextWidth(text);
+  if (needsPicture(doc, text)) return measurer(size, bold)?.(text) ?? doc.getTextWidth(text);
+  if (!hasSymbols(text)) return doc.getTextWidth(text);
+  doc.setFontSize(size);
+  return mixedWidth(doc, text, bold);
 }
 
 function writeLines(
@@ -103,7 +152,7 @@ function writeLines(
   doc.setFontSize(size);
   doc.setFont('helvetica', bold ? 'bold' : 'normal');
   doc.setTextColor(color[0], color[1], color[2]);
-  const raster = lines.some(needsRaster)
+  const raster = lines.some((line) => needsPicture(doc, line))
     ? rasterize(lines, size, bold, lineHeight, `rgb(${color[0]},${color[1]},${color[2]})`)
     : null;
   if (raster) {
@@ -114,7 +163,20 @@ function writeLines(
       logger.warn('PDF: failed to draw rasterised text, falling back to the base font', err);
     }
   }
-  doc.text(lines, x, baseline);
+  if (!lines.some(hasSymbols) || !symbolFontReady(doc)) {
+    doc.text(lines, x, baseline);
+    return;
+  }
+  const step = doc.getLineHeight() / doc.internal.scaleFactor;
+  lines.forEach((line, index) => {
+    let cursor = x;
+    for (const run of symbolRuns(line)) {
+      doc.setFont(run.symbol ? SYMBOL_FAMILY : 'helvetica', run.symbol ? 'normal' : bold ? 'bold' : 'normal');
+      doc.text(run.text, cursor, baseline + index * step);
+      cursor += doc.getTextWidth(run.text);
+    }
+  });
+  doc.setFont('helvetica', bold ? 'bold' : 'normal');
 }
 
 export async function exportGuideAsPDF(
@@ -133,20 +195,15 @@ export async function exportGuideAsPDF(
   const logo = brand.logo ? fitLogo(brand.logo, LOGO_MAX_W, LOGO_MAX_H) : null;
   const headLogo = !opts.cover && brand.logo ? fitLogo(brand.logo, HEAD_LOGO_W, HEAD_LOGO_H) : null;
   const headRight = headLogo ? RIGHT - headLogo.width - 4 : RIGHT;
-  const imgWidth = TEXT_COL * IMAGE_SCALE_FACTORS[opts.imageScale];
+  const imgWidth = CONTENT_W * IMAGE_SCALE_FACTORS[opts.imageScale];
   const frameRatio = dominantRatio(screenshots);
   if (opts.cover) {
-    doc.setFontSize(8);
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(...MUTED);
-    doc.text(i18n.t('export.guideLabel'), MARGIN, MARGIN + 4, { charSpace: 0.6 });
-
     doc.setFontSize(30);
     doc.setTextColor(...INK);
     const titleLines = clampLines(splitFor(doc, guide.title, CONTENT_W * 0.82, 30, true), MAX_TITLE_LINES);
-    writeLines(doc, titleLines, MARGIN, MARGIN + 26, 30, true, INK, TITLE_LINE_H);
+    writeLines(doc, titleLines, MARGIN, MARGIN + 16, 30, true, INK, TITLE_LINE_H);
 
-    const titleBottom = MARGIN + 26 + (titleLines.length - 1) * TITLE_LINE_H;
+    const titleBottom = MARGIN + 16 + (titleLines.length - 1) * TITLE_LINE_H;
     if (brand.logo && logo) {
       try {
         doc.addImage(brand.logo.dataUrl, 'PNG', RIGHT - logo.width, titleBottom - logo.height, logo.width, logo.height);
@@ -203,9 +260,16 @@ export async function exportGuideAsPDF(
   }
   const pageSteps: number[][] = [];
   const coverPages = opts.cover ? 1 : 0;
+  const tocEntries = steps.filter((step) => !isBlock(step) || step.blockType === 'heading');
+  const tocPerPage = 32;
+  const tocPages = opts.toc && tocEntries.length > 0 ? Math.ceil(tocEntries.length / tocPerPage) : 0;
+  const entryPage = new Map<string, number>();
+  for (let i = 0; i < tocPages; i++) {
+    if (coverPages > 0 || i > 0) doc.addPage();
+  }
 
   const startStepPage = () => {
-    if (coverPages > 0 || pageSteps.length > 0) doc.addPage();
+    if (coverPages > 0 || tocPages > 0 || pageSteps.length > 0) doc.addPage();
     pageSteps.push([]);
     doc.setFontSize(8);
     doc.setFont('helvetica', 'bold');
@@ -245,6 +309,7 @@ export async function exportGuideAsPDF(
   for (const step of steps) {
     if (isBlock(step)) {
       sy = drawBlock(doc, step, sy, startStepPage);
+      if (step.blockType === 'heading') entryPage.set(step.id, doc.getNumberOfPages());
       continue;
     }
     const stepNum = String(numbers.get(step.id) ?? 0).padStart(2, '0');
@@ -276,11 +341,12 @@ export async function exportGuideAsPDF(
       sy = startStepPage();
     }
     pageSteps[pageSteps.length - 1]!.push(numbers.get(step.id) ?? 0);
+    entryPage.set(step.id, doc.getNumberOfPages());
 
-    doc.setFontSize(30);
+    doc.setFontSize(16);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(...accent);
-    doc.text(stepNum, MARGIN, sy + 8);
+    doc.text(stepNum, MARGIN, sy + 6);
 
     doc.setDrawColor(...INK);
     doc.setLineWidth(0.3);
@@ -320,12 +386,43 @@ export async function exportGuideAsPDF(
 
     let iy = uy + 4;
     if (imgDataUrl) {
-      doc.addImage(imgDataUrl, 'JPEG', TEXT_X + img.x, iy + img.y, img.width, img.height);
+      doc.addImage(imgDataUrl, 'JPEG', MARGIN + img.x, iy + img.y, img.width, img.height);
+      doc.setDrawColor(...MUTED);
+      doc.setLineWidth(0.5);
+      doc.rect(MARGIN + img.x, iy + img.y, img.width, img.height);
       const altText = screenshot?.edits?.alt || i18n.t('export.stepLabel', [stepNum]);
-      doc.text(doc.splitTextToSize(altText, frame.width), TEXT_X, iy + 4, { renderingMode: 'invisible' });
+      doc.text(doc.splitTextToSize(altText, frame.width), MARGIN, iy + 4, { renderingMode: 'invisible' });
       iy += frame.height;
     }
     sy = iy + STEP_GAP;
+  }
+  for (let i = 0; i < tocPages; i++) {
+    doc.setPage(coverPages + i + 1);
+    let ty = MARGIN + 6;
+    if (i === 0) {
+      writeLines(doc, [i18n.t('export.toc')], MARGIN, ty, 18, true, INK, 8);
+      ty += 12;
+      doc.setDrawColor(...INK);
+      doc.setLineWidth(0.4);
+      doc.line(MARGIN, ty, RIGHT, ty);
+      ty += 8;
+    }
+    for (const entry of tocEntries.slice(i * tocPerPage, (i + 1) * tocPerPage)) {
+      const heading = isBlock(entry);
+      const label = heading
+        ? entry.description
+        : `${String(numbers.get(entry.id) ?? 0).padStart(2, '0')}  ${entry.description}`;
+      const line = splitFor(doc, label, CONTENT_W - 18, 11, heading)[0] ?? label;
+      writeLines(doc, [line], MARGIN + (heading ? 0 : 6), ty, 11, heading, INK, 5);
+      const page = entryPage.get(entry.id);
+      if (page) {
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(...MUTED);
+        doc.text(String(page), RIGHT, ty, { align: 'right' });
+      }
+      ty += heading ? 8 : 6.5;
+    }
   }
   const totalPages = doc.getNumberOfPages();
   const attribution = brand.attribution ? i18n.t('export.madeWith') : '';
@@ -335,7 +432,7 @@ export async function exportGuideAsPDF(
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(...MUTED);
 
-    const onPage = pageSteps[p - 1 - coverPages];
+    const onPage = pageSteps[p - 1 - coverPages - tocPages];
     if (onPage?.length) {
       const range =
         onPage.length > 1

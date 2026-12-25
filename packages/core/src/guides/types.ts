@@ -1,12 +1,5 @@
-import type { CustomPrompts } from '@/core/capture/ai/custom-prompts';
-import type { AIApiKeys, AiChoice, ApiKeys, ServerHeader } from '@/core/capture/ai/keys';
-import type { AIProtocol } from '@/core/capture/ai/models';
-import type { VoiceProvider } from '@/core/capture/voice/transcribe';
-import type { TranscriptLine } from '@/core/capture/voice/types';
 import type { BrandLogo } from '@/core/export/branding';
 import type { ExportOptions } from '@/core/export/options';
-import type { VoiceoverApiKeys } from '@/core/export/voiceover/config';
-import type { VoiceoverProviderKey } from '@/core/export/voiceover/providers';
 import type { GuideMeSession } from '@/core/guideme/session';
 import type { ScreenshotEdits } from '@/core/screenshot/types';
 
@@ -74,29 +67,6 @@ export interface Screenshot {
 export type StoredScreenshot = Omit<Screenshot, 'blob'> & { blob?: Blob };
 
 export interface Settings {
-  apiKeys: ApiKeys;
-  aiApiKey: string;
-  aiApiKeys: AIApiKeys;
-  aiProvider: AiChoice;
-  aiModel: string;
-  aiPrompts: CustomPrompts;
-  aiBaseUrl: string;
-  aiServerUrl: string;
-  aiServerProtocol: AIProtocol;
-  aiServerHeaders: ServerHeader[];
-  aiLanguage: string;
-  aiForSteps: boolean;
-  aiForGuide: boolean;
-  voiceEnabled: boolean;
-  voiceProvider: VoiceProvider;
-  voiceApiKey: string;
-  voiceMicrophoneId: string;
-  voiceServerModel: string;
-  voiceLanguage: string;
-  voiceoverProvider: VoiceoverProviderKey;
-  voiceoverApiKeys: VoiceoverApiKeys;
-  voiceoverVoiceId: string;
-  voiceoverModelId: string;
   blurPresets: Record<string, boolean>;
   targetColor: string;
   brandColor: string;
@@ -109,10 +79,11 @@ export interface Settings {
   guideMeBlocked: number | null;
   guideMeManual: boolean;
   onboardingCompleted: boolean;
-  appLanguage: string;
   recordKeys: boolean;
   recordTyping: boolean;
   recordingCard: boolean;
+  bookstack: { baseUrl: string; tokenId: string; tokenSecret: string } | null;
+  bookstackPages: Record<string, number>;
 }
 
 export type SettingsKey = keyof Settings;
@@ -149,6 +120,20 @@ export interface ElementMeta {
 
 export function elementSource(meta: ElementMeta): ElementSource {
   return meta.source ?? 'dom';
+}
+
+export interface TranscriptLine {
+  start: number;
+  end: number;
+  text: string;
+  stepId: string | null;
+  rejectReason: string | null;
+  addedByHand?: boolean;
+}
+
+export interface NarrationTranscript {
+  epochMs: number;
+  lines: TranscriptLine[];
 }
 
 export interface GuideTranscript {

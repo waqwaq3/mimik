@@ -75,6 +75,21 @@ describe('exportGuideAsDOCX', () => {
     expect(xml).toContain('Click the button');
   });
 
+  it('sets Yu Gothic including the East Asian font slot', async () => {
+    const blob = await exportGuideAsDOCX(
+      makeGuide({ title: '手順書' }),
+      [makeStep({ description: 'ボタンを押す' })],
+      new Map(),
+    );
+    const files = await unzipDocx(blob);
+    const xml = strFromU8(files['word/document.xml']!);
+    const styles = strFromU8(files['word/styles.xml']!);
+    expect(xml).toContain('w:eastAsia="Yu Gothic"');
+    expect(xml).toContain('w:ascii="Yu Gothic"');
+    expect(styles).toContain('w:eastAsia="Yu Gothic"');
+    expect(xml).not.toContain('Helvetica');
+  });
+
   it('handles guides with no steps', async () => {
     const blob = await exportGuideAsDOCX(makeGuide(), [], new Map());
     const xml = await readDocumentXml(blob);
@@ -157,8 +172,8 @@ describe('fitDocxImageSize', () => {
 
   it('clamps wide screenshots to max width', () => {
     const { width, height } = fitDocxImageSize(1040, 600);
-    expect(width).toBe(520);
-    expect(height).toBe(300);
+    expect(width).toBe(654);
+    expect(height).toBe(377);
   });
 
   it('clamps tall screenshots so they fit one page', () => {
@@ -169,7 +184,43 @@ describe('fitDocxImageSize', () => {
 
   it('accounts for left indent when clamping width', () => {
     const { width, height } = fitDocxImageSize(800, 600, 900);
-    expect(width).toBe(475);
-    expect(height).toBe(356);
+    expect(width).toBe(609);
+    expect(height).toBe(457);
+  });
+});
+
+describe('exportGuideAsDOCX table of contents', () => {
+  it('includes a TOC field and heading styles for headings and steps', async () => {
+    const steps = [
+      makeStep({ id: 'h', index: 0, description: 'Section', blockType: 'heading' }),
+      makeStep({ id: 's', index: 1, description: 'Do it' }),
+    ];
+    const blob = await exportGuideAsDOCX(makeGuide(), steps, new Map());
+    const xml = await readDocumentXml(blob);
+    expect(xml).toContain('TOC');
+    expect(xml).toContain('Heading1');
+    expect(xml).toContain('Heading2');
+  });
+
+  it('prefills static TOC entries without page numbers so Word shows no field-update prompt on open', async () => {
+    const steps = [
+      makeStep({ id: 'h', index: 0, description: 'Section', blockType: 'heading' }),
+      makeStep({ id: 's', index: 1, description: 'Do it' }),
+    ];
+    const blob = await exportGuideAsDOCX(makeGuide(), steps, new Map());
+    const files = await unzipDocx(blob);
+    const xml = strFromU8(files['word/document.xml']!);
+    const settings = files['word/settings.xml'] ? strFromU8(files['word/settings.xml']) : '';
+    expect(settings).not.toContain('updateFields');
+    expect(xml).toContain('TOC \\h \\o');
+    expect(xml).toContain('w:dirty="false"');
+    expect(xml).not.toContain('w:dirty="true"');
+    expect(xml).not.toContain('w:dirty="1"');
+    expect(xml).toContain('>Section</w:t>');
+    expect(xml).toContain('01  Do it');
+    expect(xml).toContain('w:anchor="toc-0"');
+    expect(xml).toContain('w:anchor="toc-1"');
+    expect(xml).toContain('w:name="toc-0"');
+    expect(xml).toContain('w:name="toc-1"');
   });
 });

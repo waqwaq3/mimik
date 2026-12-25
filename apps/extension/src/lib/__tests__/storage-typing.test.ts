@@ -4,9 +4,9 @@ import { localStorage } from '@/lib/browser-api/local-storage';
 
 describe('storage access is checked against the declared settings', () => {
   it('returns the declared type for a key, not unknown', async () => {
-    const stored = await localStorage.get(['aiProvider', 'aiApiKeys']);
-    expectTypeOf(stored.aiProvider).toEqualTypeOf<Settings['aiProvider'] | undefined>();
-    expectTypeOf(stored.aiApiKeys).toEqualTypeOf<Settings['aiApiKeys'] | undefined>();
+    const stored = await localStorage.get(['targetColor', 'recordKeys']);
+    expectTypeOf(stored.targetColor).toEqualTypeOf<Settings['targetColor'] | undefined>();
+    expectTypeOf(stored.recordKeys).toEqualTypeOf<Settings['recordKeys'] | undefined>();
   });
 
   it('rejects a key that is not declared', () => {
@@ -17,9 +17,7 @@ describe('storage access is checked against the declared settings', () => {
   });
 
   it('rejects the wrong type for a declared key', () => {
-    // @ts-expect-error aiProvider is a provider key, not an arbitrary string
-    void localStorage.set({ aiProvider: 'not-a-provider' });
-    // @ts-expect-error voiceEnabled is a boolean
-    void localStorage.set({ voiceEnabled: 'yes' });
+    // @ts-expect-error recordKeys is a boolean
+    void localStorage.set({ recordKeys: 'yes' });
   });
 });

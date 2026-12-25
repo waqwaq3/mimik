@@ -51,7 +51,7 @@ export default defineConfig({
     return {
       name: "__MSG_app_store_title__",
       description: "__MSG_app_description__",
-      default_locale: "en",
+      default_locale: "ja",
       permissions: [
         "storage",
         "activeTab",
@@ -59,7 +59,7 @@ export default defineConfig({
         "scripting",
         "unlimitedStorage",
         "webNavigation",
-        ...(isFirefox ? [] : ["sidePanel", "offscreen"]),
+        ...(isFirefox ? [] : ["sidePanel"]),
       ],
       ...(isFirefox
         ? { optional_host_permissions: ["<all_urls>"] }
@@ -73,7 +73,7 @@ export default defineConfig({
       action: {},
       web_accessible_resources: [
         {
-          resources: ["recording-card.html"],
+          resources: ["recording-card.html", "icon128.png"],
           matches: ["<all_urls>"],
           ...(isFirefox ? {} : { use_dynamic_url: true }),
         },
@@ -97,7 +97,7 @@ export default defineConfig({
             sidebar_action: {
               default_panel: "sidepanel.html",
               default_icon: "icon32.png",
-              default_title: "Mimik",
+              default_title: "手順書作成支援アプリ",
               open_at_install: false,
             },
             browser_specific_settings: {

@@ -35,8 +35,8 @@ const PREVIEW_CSS = `
     gap: 12px;
     font-size: 11px;
     font-weight: 700;
-    color: #1E1B4B;
-    border-bottom: 1px solid #E5E7EB;
+    color: #1A1A1A;
+    border-bottom: 1px solid #D9D9D9;
     overflow: hidden;
     white-space: nowrap;
   }
@@ -57,8 +57,8 @@ const PREVIEW_CSS = `
     align-items: center;
     gap: 12px;
     font-size: 11px;
-    color: #6B7280;
-    border-top: 1px solid #E5E7EB;
+    color: #4D4D4D;
+    border-top: 1px solid #D9D9D9;
     padding-top: 7px;
   }
   .mimik-sheet-foot .mimik-page { margin-left: auto; }

@@ -1,17 +1,9 @@
 import { logger } from '@mimik/core/logger';
-import { queueDescription } from '@/core/capture/ai/description-queue';
 import type { DOMContext } from '@/core/capture/dom/context';
 import { isLive } from '@/core/capture/is-live';
 import { CaptureState } from '@/core/capture/machine';
-import { deferDescription } from '@/core/capture/voice/deferred-descriptions';
-import { type StepNarration, writeStep } from '@/core/capture/write-step';
-import {
-  getStep,
-  saveScreenshot,
-  updateStepCapture,
-  updateStepDescription,
-  updateStepInputValue,
-} from '@/core/guides/service';
+import { writeStep } from '@/core/capture/write-step';
+import { saveScreenshot, updateStepCapture, updateStepDescription, updateStepInputValue } from '@/core/guides/service';
 import type { ElementMeta } from '@/core/guides/types';
 import { screenshotForElement } from '@/core/screenshot/record';
 import { captureVisibleTab } from '@/lib/browser-api/capture-visible-tab';
@@ -21,15 +13,13 @@ import { getActor } from './actor';
 import { aimFor } from './aim-for';
 import { withCardHidden } from './card';
 import { cardFeed } from './card-feed';
-import { describeDomStep } from './describe-dom-step';
-import { flushNarrationForStep, getVoiceUpdate } from './voice';
 
 interface Shot {
   id?: string;
   src: string;
 }
 
-async function takeScreenshot(stepId: string, meta: ElementMeta, tabId?: number): Promise<Shot> {
+async function takeScreenshot(stepId: string, meta: ElementMeta, tabId?: number, action?: string): Promise<Shot> {
   try {
     const { targetColor } = await localStorage.get(['targetColor']);
     cardFeed.setBusy(true);
@@ -47,6 +37,7 @@ async function takeScreenshot(stepId: string, meta: ElementMeta, tabId?: number)
         width: img.width,
         height: img.height,
         targetColor: targetColor as string,
+        action,
       },
       meta,
     );
@@ -63,13 +54,6 @@ function isRecording(): boolean {
   return getActor().getSnapshot().value === CaptureState.RECORDING;
 }
 
-const narration: StepNarration = {
-  take(guideId, stepId, timestamp, describe) {
-    if (describe) deferDescription(guideId, stepId, describe);
-    void flushNarrationForStep(guideId, stepId, timestamp);
-  },
-};
-
 export async function handleCaptureStep(
   data: CaptureStepData,
   tabId?: number,
@@ -82,8 +66,7 @@ export async function handleCaptureStep(
 
   const stepUrl = tabUrl || snap.context.currentUrl;
   const stepId = crypto.randomUUID();
-  const shot = await takeScreenshot(stepId, data.elementMeta, tabId);
-  const domContext = data.domContext;
+  const shot = await takeScreenshot(stepId, data.elementMeta, tabId, data.action);
 
   try {
     const written = await writeStep({
@@ -93,9 +76,6 @@ export async function handleCaptureStep(
       elementMeta: data.elementMeta,
       screenshotId: shot.id,
       place: { url: stepUrl },
-      describable: data.action !== 'input' && domContext !== undefined,
-      describe: () => (domContext ? describeDomStep(stepId, domContext) : Promise.resolve()),
-      narration: getVoiceUpdate().phase === 'recording' ? narration : null,
     });
     cardFeed.add({
       id: stepId,
@@ -125,7 +105,7 @@ export async function handleUpdateInputStep(stepId: string, description: string,
 export async function handleFinalizeInputStep(
   stepId: string,
   elementMeta: ElementMeta,
-  domContext: DOMContext | undefined,
+  _domContext: DOMContext | undefined,
   typed: boolean,
   tabId?: number,
 ) {
@@ -137,7 +117,4 @@ export async function handleFinalizeInputStep(
   } finally {
     cardFeed.setBusy(false);
   }
-
-  const guideId = (await getStep(stepId))?.guideId;
-  if (domContext && guideId) queueDescription(guideId, () => describeDomStep(stepId, domContext));
 }

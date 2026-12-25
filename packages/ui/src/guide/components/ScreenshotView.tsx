@@ -316,19 +316,19 @@ export function ScreenshotView({
         className={`rounded-lg bg-secondary p-4 flex flex-col gap-2.5 ${near ? '' : '[&_*]:animate-none'} ${cover ? 'h-full' : ''} ${className}`}
         style={cover ? undefined : { aspectRatio: ratio }}
       >
-        <div className="h-7 rounded-md bg-border/60 animate-pulse" />
+        <div className="h-7 rounded-md bg-border/60" />
         <div className="flex-1 flex gap-3">
           <div className="w-[30%] flex flex-col gap-2">
-            <div className="h-5 rounded bg-border/50 animate-pulse [animation-delay:100ms]" />
-            <div className="h-4 rounded bg-border/40 animate-pulse [animation-delay:200ms]" />
-            <div className="h-4 rounded bg-border/40 animate-pulse [animation-delay:300ms]" />
-            <div className="h-4 rounded bg-border/40 animate-pulse [animation-delay:400ms]" />
+            <div className="h-5 rounded bg-border/50" />
+            <div className="h-4 rounded bg-border/40" />
+            <div className="h-4 rounded bg-border/40" />
+            <div className="h-4 rounded bg-border/40" />
           </div>
           <div className="flex-1 flex flex-col gap-2">
-            <div className="h-6 w-3/5 rounded bg-border/40 animate-pulse [animation-delay:150ms]" />
-            <div className="h-3 w-4/5 rounded bg-border/30 animate-pulse [animation-delay:250ms]" />
-            <div className="h-3 w-[70%] rounded bg-border/30 animate-pulse [animation-delay:350ms]" />
-            <div className="h-3 w-3/4 rounded bg-border/30 animate-pulse [animation-delay:450ms]" />
+            <div className="h-6 w-3/5 rounded bg-border/40" />
+            <div className="h-3 w-4/5 rounded bg-border/30" />
+            <div className="h-3 w-[70%] rounded bg-border/30" />
+            <div className="h-3 w-3/4 rounded bg-border/30" />
           </div>
         </div>
       </div>

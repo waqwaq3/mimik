@@ -4,6 +4,7 @@ import {
   type Ctx,
   drawAnnotation,
   drawRoundedRect,
+  TARGET_PAD,
   TARGET_RADIUS,
   TARGET_STROKE,
 } from '@/core/screenshot/draw';
@@ -266,7 +267,12 @@ describe('drawAnnotation target', () => {
 
     expect(r.first('setLineDash')).toEqual([[8, 5]]);
     expect(r.first('set:lineWidth')).toEqual([TARGET_STROKE]);
-    expect(r.first('moveTo')).toEqual([base.x + TARGET_RADIUS, base.y]);
+    expect(r.first('moveTo')).toEqual([base.x - TARGET_PAD + TARGET_RADIUS + TARGET_PAD, base.y - TARGET_PAD]);
+  });
+
+  it('pads the frame by 4px with a restrained corner radius', () => {
+    expect(TARGET_PAD).toBe(4);
+    expect(TARGET_RADIUS).toBeLessThanOrEqual(6);
   });
 
   it('leaves the outline solid when the border is solid', () => {
@@ -407,5 +413,25 @@ describe('drawAnnotation state isolation', () => {
     expect(r.count('save')).toBe(r.count('restore'));
     expect(r.names().at(0)).toBe('save');
     expect(r.names().at(-1)).toBe('restore');
+  });
+});
+
+describe('drawAnnotation cursor', () => {
+  it('draws a filled cursor arrow at the point', () => {
+    const r = recorder();
+    drawAnnotation(r.ctx, { id: 'c', type: 'cursor', x: 30, y: 40, size: 36, color: '#FF006E' }, 0, 0);
+    expect(r.first('moveTo')).toEqual([30 + 2 * 1.5, 40 + 1.5]);
+    expect(r.count('fill')).toBe(1);
+    expect(r.count('stroke')).toBe(1);
+  });
+});
+
+describe('drawAnnotation keyboard', () => {
+  it('draws a keyboard mark with keys', () => {
+    const r = recorder();
+    drawAnnotation(r.ctx, { id: 'k', type: 'keyboard', x: 30, y: 40, size: 44, color: '#FF006E' }, 0, 0);
+    expect(r.count('fill')).toBe(1);
+    expect(r.count('stroke')).toBe(1);
+    expect(r.count('fillRect')).toBe(9);
   });
 });

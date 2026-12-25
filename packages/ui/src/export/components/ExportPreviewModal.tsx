@@ -10,30 +10,22 @@ import {
   VIDEO_RESOLUTIONS,
 } from '@mimik/core/export/options';
 import { paginatePreview } from '@mimik/core/export/preview';
-import type { VoiceoverSkip } from '@mimik/core/export/video-export';
 import { STEP_SECONDS } from '@mimik/core/export/video-support';
 import { actionSteps } from '@mimik/core/guides/blocks';
 import type { Guide, Screenshot, Step } from '@mimik/core/guides/types';
-import { FileCode, FileDown, FileImage, FileText, Loader2, Package, TriangleAlert, Video, Volume2 } from 'lucide-react';
+import { FileCode, FileDown, FileImage, FileText, Loader2, Package, TriangleAlert, Video } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { BookStackPublish } from '../../bookstack/BookStackPublish';
 import { Switch } from '../../common/components/Switch';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import { type ExportFormat, useGuideExport } from '../hooks/use-guide-export';
 import { useVideoPreview } from '../hooks/use-video-preview';
-import { useVoiceoverReady } from '../hooks/use-voiceover-ready';
 import { VideoLoader } from './VideoLoader';
 
 const VideoStepPlayer = lazy(() => import('./VideoStepPlayer').then((m) => ({ default: m.VideoStepPlayer })));
 
 const IMAGE_SCALES: ImageScale[] = ['small', 'medium', 'large'];
-
-const VOICEOVER_SKIP_MESSAGES = {
-  failed: 'exportPreview.voiceoverFailed',
-  noAudioCodec: 'exportPreview.voiceoverNoAudioCodec',
-  noKey: 'exportPreview.voiceoverNoKeySkip',
-  nothingToSay: 'exportPreview.voiceoverNothingToSay',
-} as const satisfies Record<VoiceoverSkip['reason'], string>;
 
 interface ExportPreviewModalProps {
   open: boolean;
@@ -51,14 +43,10 @@ export function ExportPreviewModal({ open, onOpenChange, guide, steps, screensho
 
   useEffect(() => {
     if (open) loadExportOptions().then(setOptions);
-    else setOptions((current) => (current.voiceover ? { ...current, voiceover: false } : current));
   }, [open]);
 
-  const voiceoverReady = useVoiceoverReady(open);
-  const voiceover = options.voiceover && voiceoverReady;
-  const doc = useGuideExport({ active: open && mode === 'document', guide, steps, screenshots, options, voiceover });
-  const video = useVideoPreview({ active: open && mode === 'video', guide, steps, screenshots, options, voiceover });
-  const voiceoverError = doc.voiceoverError ?? video.voiceoverError;
+  const doc = useGuideExport({ active: open && mode === 'document', guide, steps, screenshots, options });
+  const video = useVideoPreview({ active: open && mode === 'video', guide, steps, screenshots, options });
   const typedStepCount = steps.filter((step) => step.inputValue && screenshots.has(step.id)).length;
   const countedSteps = actionSteps(steps).length;
 
@@ -70,6 +58,7 @@ export function ExportPreviewModal({ open, onOpenChange, guide, steps, screensho
 
   const toggles: Array<{ key: keyof ExportOptions; label: string; hint: string }> = [
     { key: 'cover', label: i18n.t('exportPreview.cover'), hint: i18n.t('exportPreview.coverHint') },
+    { key: 'toc', label: i18n.t('exportPreview.toc'), hint: i18n.t('exportPreview.tocHint') },
     { key: 'screenshots', label: i18n.t('exportPreview.screenshots'), hint: i18n.t('exportPreview.screenshotsHint') },
     { key: 'stepUrls', label: i18n.t('exportPreview.stepUrls'), hint: i18n.t('exportPreview.stepUrlsHint') },
     {
@@ -89,6 +78,7 @@ export function ExportPreviewModal({ open, onOpenChange, guide, steps, screensho
     { key: 'pdf', icon: FileDown, label: i18n.t('exportMenu.pdf') },
     { key: 'docx', icon: FileText, label: i18n.t('exportMenu.docx') },
     { key: 'html', icon: FileCode, label: i18n.t('exportMenu.html') },
+    { key: 'html-slides', icon: FileCode, label: i18n.t('exportMenu.htmlSlides') },
     { key: 'markdown', icon: FileText, label: i18n.t('exportMenu.markdown') },
     { key: 'gif', icon: FileImage, label: i18n.t('exportMenu.gif') },
     ...(video.supported ? [{ key: 'video' as const, icon: Video, label: i18n.t('exportMenu.video') }] : []),
@@ -170,55 +160,6 @@ export function ExportPreviewModal({ open, onOpenChange, guide, steps, screensho
                     </button>
                   ))}
                 </div>
-              </div>
-            )}
-
-            {video.supported && (
-              <div className="pt-3 border-t border-border">
-                <div className="text-[12px] font-semibold text-foreground mb-2">{i18n.t('exportPreview.audio')}</div>
-                <div className="flex gap-1.5">
-                  <button
-                    type="button"
-                    aria-pressed={!voiceover}
-                    onClick={() => update({ voiceover: false })}
-                    className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg border text-[11px] leading-none transition-colors ${
-                      voiceover
-                        ? 'border-chip-border bg-chip text-muted-foreground hover:border-chip-hover-border hover:bg-chip-hover hover:text-foreground'
-                        : 'border-chip-on-border bg-chip-on text-chip-on-foreground'
-                    }`}
-                  >
-                    <span className="leading-none">{i18n.t('exportPreview.audioSilent')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={voiceover}
-                    disabled={!voiceoverReady}
-                    onClick={() => update({ voiceover: true })}
-                    className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg border text-[11px] leading-none transition-colors disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:border-border disabled:hover:text-muted-foreground ${
-                      voiceover
-                        ? 'border-chip-on-border bg-chip-on text-chip-on-foreground'
-                        : 'border-chip-border bg-chip text-muted-foreground hover:border-chip-hover-border hover:bg-chip-hover hover:text-foreground'
-                    }`}
-                  >
-                    <span className="leading-none">{i18n.t('exportPreview.audioNarrated')}</span>
-                    <Volume2 size={11} className="shrink-0 block" />
-                  </button>
-                </div>
-
-                {!voiceoverReady && (
-                  <div className="mt-1.5 px-0.5 text-[10px] text-muted-foreground leading-snug">
-                    {i18n.t('exportPreview.voiceoverNoKey')}
-                  </div>
-                )}
-
-                {voiceover && voiceoverError && (
-                  <div
-                    className="mt-1.5 rounded-lg px-2.5 py-2 text-[10px] leading-snug text-destructive bg-destructive/10"
-                    role="alert"
-                  >
-                    {i18n.t(VOICEOVER_SKIP_MESSAGES[voiceoverError.reason])}
-                  </div>
-                )}
               </div>
             )}
 
@@ -323,6 +264,7 @@ export function ExportPreviewModal({ open, onOpenChange, guide, steps, screensho
                   </Button>
                 );
               })}
+              <BookStackPublish guide={guide} steps={steps} screenshots={screenshots} />
             </div>
           </div>
 
@@ -394,21 +336,10 @@ export function ExportPreviewModal({ open, onOpenChange, guide, steps, screensho
                     </div>
                   ) : video.url ? (
                     <Suspense fallback={null}>
-                      <VideoStepPlayer
-                        key={video.url}
-                        src={video.url}
-                        type={video.mime}
-                        chapters={video.chapters}
-                        narrated={voiceover && !video.voiceoverError}
-                      />
+                      <VideoStepPlayer key={video.url} src={video.url} type={video.mime} chapters={video.chapters} />
                     </Suspense>
                   ) : (
-                    <VideoLoader
-                      stage={video.stage}
-                      narrating={video.narrating}
-                      progress={video.progress}
-                      stepCount={countedSteps}
-                    />
+                    <VideoLoader progress={video.progress} stepCount={countedSteps} />
                   )}
                 </div>
               )}

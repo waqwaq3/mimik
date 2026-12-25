@@ -131,16 +131,6 @@ Do not run automated AI reviews on pull requests in this repo. Your own fork is 
 
 Repeat submissions of unread AI output will get you blocked.
 
-## Adding a Translation
-
-To add a new language:
-
-1. Create `packages/locales/{lang-code}.yml` (e.g., `packages/locales/de.yml`)
-2. Copy the structure from `packages/locales/en.yml`
-3. Translate all values, keeping the keys identical
-4. Keep substitution placeholders (`$1`, `$2`) in the same positions
-5. Build and test: `pnpm build:firefox` (WXT generates types for new locale keys automatically)
-
 ## Reporting Bugs
 
 Open an issue with:

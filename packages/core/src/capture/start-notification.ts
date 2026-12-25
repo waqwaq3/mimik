@@ -1,11 +1,15 @@
 import { createOverlayRoot } from '@/core/capture/dom/overlay-root';
-import { svgElement } from './dom/svg-element';
+import { assetUrl } from '@/core/env';
 
-const ANIMATION_DURATION_MS = 4000;
-const FILL_DURATION = '2s';
-const FILL_DELAY = '0.5s';
+const DISPLAY_MS = 1200;
 
 const STYLES = `
+  @property --sweep {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+  }
+
   :host {
     position: fixed;
     inset: 0;
@@ -20,80 +24,86 @@ const STYLES = `
     display: flex;
     align-items: center;
     justify-content: center;
-    animation: show ${ANIMATION_DURATION_MS}ms ease forwards;
   }
 
-  @keyframes show {
-    0% { opacity: 0; }
-    8% { opacity: 1; }
-    75% { opacity: 1; }
-    100% { opacity: 0; }
-  }
-
-  .mascot-wrap {
+  .emblem-wrap {
     position: relative;
-    width: clamp(120px, 20vw, 250px);
-    aspect-ratio: 200 / 150;
-    animation: bounceSquash 1.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s both;
+    width: clamp(140px, 22vw, 260px);
+    aspect-ratio: 1;
   }
 
-  .mascot-wrap svg {
-    width: 100%;
-    height: 100%;
+  .reveal {
+    position: absolute;
+    inset: 0;
+    --sweep: 0deg;
+    -webkit-mask-image: conic-gradient(from 0deg at 50% 50%, #000 var(--sweep), transparent var(--sweep));
+    mask-image: conic-gradient(from 0deg at 50% 50%, #000 var(--sweep), transparent var(--sweep));
+    animation: emblem-sweep 1s linear forwards;
+  }
+
+  .disc {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: #fff;
+  }
+
+  .reveal img {
+    position: absolute;
+    inset: 11%;
+    width: 78%;
+    height: 78%;
     display: block;
   }
 
-  .wink-eye {
-    transform-origin: 124px 117px;
-    animation: wink 0.45s ease 2.8s;
+  .hand {
+    position: absolute;
+    left: calc(50% - 2px);
+    top: 0;
+    width: 4px;
+    height: 50%;
+    border-radius: 2px;
+    background: #fff;
+    box-shadow: 0 0 6px rgba(0, 0, 0, 0.55);
+    transform-origin: 50% 100%;
+    animation: hand-sweep 1s linear forwards;
   }
 
-  @keyframes bounceSquash {
-    0%   { transform: translateY(-80px) scaleY(1.1) scaleX(0.9); opacity: 0; }
-    25%  { transform: translateY(10px) scaleY(0.85) scaleX(1.12); opacity: 1; }
-    40%  { transform: translateY(-15px) scaleY(1.05) scaleX(0.97); }
-    55%  { transform: translateY(5px) scaleY(0.95) scaleX(1.03); }
-    70%  { transform: translateY(-3px) scaleY(1.02) scaleX(0.99); }
-    100% { transform: translateY(0) scaleY(1) scaleX(1); }
+  .pin {
+    position: absolute;
+    left: calc(50% - 6px);
+    top: calc(50% - 6px);
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 6px rgba(0, 0, 0, 0.55);
   }
 
-  @keyframes wink {
-    0%   { transform: scaleY(1); }
-    35%  { transform: scaleY(0.05); }
-    50%  { transform: scaleY(0.05); }
-    75%  { transform: scaleY(1.15); }
-    100% { transform: scaleY(1); }
+  @keyframes emblem-sweep {
+    to {
+      --sweep: 360deg;
+    }
+  }
+
+  @keyframes hand-sweep {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal {
+      --sweep: 360deg;
+      animation: none;
+    }
+
+    .hand {
+      display: none;
+      animation: none;
+    }
   }
 `;
-
-function buildMascotSVG(): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 50 160 120" width="200" height="150">
-    <defs>
-      <mask id="riseMask">
-        <rect x="20" y="50" width="160" height="120" fill="black"/>
-        <rect x="20" y="170" width="160" height="120" fill="white">
-          <animate attributeName="y" from="170" to="50" dur="${FILL_DURATION}" begin="${FILL_DELAY}" fill="freeze" calcMode="spline" keySplines="0.22 0.61 0.36 1"/>
-        </rect>
-      </mask>
-    </defs>
-    <g opacity="0.3">
-      <rect x="30" y="95" width="140" height="68" rx="5" fill="#0F0E2A"/>
-      <path d="M30 95 L30 80 Q30 60, 100 60 Q170 60, 170 80 L170 95 Z" fill="#0F0E2A"/>
-      <rect x="30" y="93" width="140" height="3" fill="#252360"/>
-      <path d="M68 122 Q76 112 84 122" stroke="#252360" stroke-width="5" fill="none" stroke-linecap="round"/>
-      <path d="M116 122 Q124 112 132 122" stroke="#252360" stroke-width="5" fill="none" stroke-linecap="round"/>
-      <path d="M84 138 Q100 148 116 138" stroke="#252360" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-    </g>
-    <g mask="url(#riseMask)">
-      <rect x="30" y="95" width="140" height="68" rx="5" fill="#1E1B4B"/>
-      <path d="M30 95 L30 80 Q30 60, 100 60 Q170 60, 170 80 L170 95 Z" fill="#3730A3"/>
-      <rect x="30" y="93" width="140" height="3" fill="#C7D2FE"/>
-      <path d="M68 122 Q76 112 84 122" stroke="#C7D2FE" stroke-width="5" fill="none" stroke-linecap="round"/>
-      <path class="wink-eye" d="M116 122 Q124 112 132 122" stroke="#C7D2FE" stroke-width="5" fill="none" stroke-linecap="round"/>
-      <path d="M84 138 Q100 148 116 138" stroke="#C7D2FE" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-    </g>
-  </svg>`;
-}
 
 export function showStartNotification(): Promise<void> {
   return new Promise((resolve) => {
@@ -102,18 +112,35 @@ export function showStartNotification(): Promise<void> {
     const wrap = document.createElement('div');
     wrap.className = 'wrap';
 
-    const mascotWrap = document.createElement('div');
-    mascotWrap.className = 'mascot-wrap';
-    mascotWrap.append(svgElement(buildMascotSVG()));
+    const emblemWrap = document.createElement('div');
+    emblemWrap.className = 'emblem-wrap';
 
-    wrap.appendChild(mascotWrap);
+    const reveal = document.createElement('div');
+    reveal.className = 'reveal';
+
+    const disc = document.createElement('div');
+    disc.className = 'disc';
+
+    const emblem = document.createElement('img');
+    emblem.src = assetUrl('/icon128.png');
+    emblem.alt = '';
+
+    reveal.append(disc, emblem);
+
+    const hand = document.createElement('div');
+    hand.className = 'hand';
+
+    const pin = document.createElement('div');
+    pin.className = 'pin';
+
+    emblemWrap.append(reveal, hand, pin);
+    wrap.appendChild(emblemWrap);
     shadow.appendChild(wrap);
     document.documentElement.appendChild(host);
 
-    wrap.addEventListener('animationend', (e) => {
-      if (e.target !== wrap) return;
+    setTimeout(() => {
       host.remove();
       resolve();
-    });
+    }, DISPLAY_MS);
   });
 }

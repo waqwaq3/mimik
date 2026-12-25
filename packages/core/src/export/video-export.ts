@@ -1,4 +1,4 @@
-import { i18n, localStorage } from '@/core/env';
+import { i18n } from '@/core/env';
 import type { Branding } from '@/core/export/branding';
 import { dataUrlToBytes, fitLogo, loadBranding } from '@/core/export/branding';
 import type { ExportOptions } from '@/core/export/options';
@@ -17,15 +17,10 @@ import {
   STEP_ZOOMED_OUT_SEC,
   TRANSITION_SECONDS,
   uniformTimeline,
-  type VideoContainer,
   type VideoTimeline,
-  VOICE_LEAD_SEC,
-  voiceTimeline,
 } from '@/core/export/video-support';
-import { COVER_SEGMENT, stepNarration } from '@/core/export/voiceover/script';
 import { actionSteps, calloutAccent, isBlock, stepNumbers } from '@/core/guides/blocks';
 import type { BlockType, Guide, Screenshot, Step } from '@/core/guides/types';
-import { logger } from '@/core/logger';
 import type { Rect } from '@/core/rect';
 import { contrastRatio } from '@/core/screenshot/color';
 import type { Ctx } from '@/core/screenshot/draw';
@@ -329,7 +324,7 @@ interface TooltipBox {
 }
 
 function measureTooltip(ctx: Ctx, text: string): TooltipBox | null {
-  ctx.font = `500 ${TOOLTIP_FONT_SIZE}px Poppins, sans-serif`;
+  ctx.font = `500 ${TOOLTIP_FONT_SIZE}px "Yu Gothic", YuGothic, sans-serif`;
   const lines = wrapLines(text, FRAME_WIDTH * TOOLTIP_MAX_WIDTH_RATIO, (line) => ctx.measureText(line).width);
   if (lines.length === 0) return null;
 
@@ -489,7 +484,7 @@ function drawBlockText(ctx: Ctx, layer: BlockLayer) {
   const fontSize = heading ? HEADING_FONT_SIZE : CALLOUT_FONT_SIZE;
   const lineHeight = heading ? HEADING_LINE_HEIGHT : CALLOUT_LINE_HEIGHT;
 
-  ctx.font = `700 ${fontSize}px Poppins, sans-serif`;
+  ctx.font = `700 ${fontSize}px "Yu Gothic", YuGothic, sans-serif`;
   const lines = wrapLines(
     layer.description,
     FRAME_WIDTH * BLOCK_MAX_WIDTH_RATIO,
@@ -622,19 +617,21 @@ function drawStepFrame(ctx: Ctx, layer: StepLayer, frame: number, device: Size, 
   }
 }
 
-async function drawCardFrame(ctx: Ctx, guide: Guide, steps: Step[], brand: Branding, label: string) {
+async function drawCardFrame(ctx: Ctx, guide: Guide, steps: Step[], brand: Branding, label?: string) {
   ctx.fillStyle = BACKDROP;
   ctx.fillRect(0, 0, FRAME_WIDTH, FRAME_HEIGHT);
   ctx.textBaseline = 'top';
 
   let y = 150;
-  ctx.fillStyle = MUTED;
-  ctx.font = '700 14px Poppins, sans-serif';
-  ctx.fillText(label.toUpperCase(), COVER_MARGIN, y);
-  y += 34;
+  if (label) {
+    ctx.fillStyle = MUTED;
+    ctx.font = '700 14px "Yu Gothic", YuGothic, sans-serif';
+    ctx.fillText(label.toUpperCase(), COVER_MARGIN, y);
+    y += 34;
+  }
 
   ctx.fillStyle = ON_DARK;
-  ctx.font = '700 52px Poppins, sans-serif';
+  ctx.font = '700 52px "Yu Gothic", YuGothic, sans-serif';
   const titleWidth = FRAME_WIDTH - COVER_MARGIN * 2 - (brand.logo ? 240 : 0);
   for (const line of wrapLines(guide.title, titleWidth, (l) => ctx.measureText(l).width, 2)) {
     ctx.fillText(line, COVER_MARGIN, y);
@@ -661,10 +658,10 @@ async function drawCardFrame(ctx: Ctx, guide: Guide, steps: Step[], brand: Brand
   cells.forEach(([label, value], index) => {
     const x = COVER_MARGIN + index * COVER_CELL_WIDTH;
     ctx.fillStyle = MUTED;
-    ctx.font = '700 12px Poppins, sans-serif';
+    ctx.font = '700 12px "Yu Gothic", YuGothic, sans-serif';
     ctx.fillText(label, x, y);
     ctx.fillStyle = ON_DARK;
-    ctx.font = '700 30px Poppins, sans-serif';
+    ctx.font = '700 30px "Yu Gothic", YuGothic, sans-serif';
     ctx.fillText(value, x, y + 20);
   });
 
@@ -678,15 +675,12 @@ async function drawCardFrame(ctx: Ctx, guide: Guide, steps: Step[], brand: Brand
   const footer = [brand.footer, brand.attribution ? i18n.t('export.madeWith') : ''].filter(Boolean).join('   ·   ');
   if (footer) {
     ctx.fillStyle = MUTED;
-    ctx.font = '500 15px Poppins, sans-serif';
+    ctx.font = '500 15px "Yu Gothic", YuGothic, sans-serif';
     ctx.fillText(footer, COVER_MARGIN, FRAME_HEIGHT - 96);
   }
 }
 
-export type VideoOptions = Pick<
-  ExportOptions,
-  'cover' | 'stepDescriptions' | 'stepNumbers' | 'resolution' | 'voiceover'
->;
+export type VideoOptions = Pick<ExportOptions, 'cover' | 'stepDescriptions' | 'stepNumbers' | 'resolution'>;
 
 export type FrameOptions = Pick<ExportOptions, 'cover' | 'stepDescriptions' | 'stepNumbers'> & {
   timeline?: VideoTimeline;
@@ -694,8 +688,6 @@ export type FrameOptions = Pick<ExportOptions, 'cover' | 'stepDescriptions' | 's
 
 export interface VideoExportControls {
   onProgress?: (done: number, total: number) => void;
-  onVoiceProgress?: (done: number, total: number, next?: string) => void;
-  onMuxProgress?: (done: number, total: number) => void;
   signal?: AbortSignal;
 }
 
@@ -707,7 +699,6 @@ export interface VideoChapter {
   kind: StepKind;
   start: number;
   end: number;
-  spoken: boolean;
 }
 
 export function stepKind(step: Step): StepKind {
@@ -719,18 +710,10 @@ export function stepKind(step: Step): StepKind {
   return 'click';
 }
 
-type VoiceoverSkipReason = 'failed' | 'noAudioCodec' | 'noKey' | 'nothingToSay';
-
-export interface VoiceoverSkip {
-  reason: VoiceoverSkipReason;
-  detail?: string;
-}
-
 export interface VideoExportResult {
   blob: Blob;
   extension: string;
   chapters: VideoChapter[];
-  voiceoverError?: VoiceoverSkip;
 }
 
 export function videoChapters(
@@ -753,7 +736,6 @@ export function videoChapters(
     kind: stepKind(step),
     start: offset + starts[index]! / fps,
     end: index === frames.length - 1 ? last : offset + starts[index + 1]! / fps,
-    spoken: stepNarration(step).length > 0,
   }));
 }
 
@@ -832,7 +814,7 @@ export async function composeGuideFrames(
 
     if (options.cover) {
       abortIfRequested();
-      await drawCardFrame(ctx, guide, cards, brand, i18n.t('export.guideLabel'));
+      await drawCardFrame(ctx, guide, cards, brand);
       await sink(0, timeline.coverSeconds);
       done += 1;
       onProgress?.(done, total);
@@ -881,98 +863,6 @@ export async function composeGuideFrames(
   }
 }
 
-interface PreparedVoiceover {
-  container: VideoContainer;
-  codec: 'aac' | 'opus';
-  clips: Map<number, AudioBuffer>;
-  timeline: VideoTimeline;
-}
-
-type NarrationOutcome = { voice: PreparedVoiceover; error?: undefined } | { voice: null; error: VoiceoverSkip };
-
-async function narrateOrSkip(
-  guide: Guide,
-  frames: Step[],
-  cover: boolean,
-  containers: VideoContainer[],
-  controls: VideoExportControls,
-): Promise<NarrationOutcome> {
-  try {
-    return await prepareVoiceover(guide, frames, cover, containers, controls);
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') throw error;
-    logger.error('[voiceover] narration failed, exporting a silent video', error);
-    return { voice: null, error: { reason: 'failed', detail: error instanceof Error ? error.message : String(error) } };
-  }
-}
-
-async function prepareVoiceover(
-  guide: Guide,
-  frames: Step[],
-  cover: boolean,
-  containers: VideoContainer[],
-  controls: VideoExportControls,
-): Promise<NarrationOutcome> {
-  const [
-    { pickVoiceContainer },
-    { canVoiceover, resolveVoiceoverConfig, VOICEOVER_SETTINGS },
-    { voiceoverProvider },
-    { voiceoverScript },
-    { renderVoiceover },
-  ] = await Promise.all([
-    import('./voiceover/audio'),
-    import('./voiceover/config'),
-    import('./voiceover/providers'),
-    import('./voiceover/script'),
-    import('./voiceover/render'),
-  ]);
-
-  const config = resolveVoiceoverConfig(await localStorage.get([...VOICEOVER_SETTINGS]));
-  if (!canVoiceover(config)) {
-    logger.error('[voiceover] skipped: no', voiceoverProvider(config.provider).label, 'API key');
-    return { voice: null, error: { reason: 'noKey' } };
-  }
-
-  const segments = voiceoverScript(guide, frames, cover);
-  if (segments.length === 0) {
-    logger.error('[voiceover] skipped: this guide has no text to read aloud');
-    return { voice: null, error: { reason: 'nothingToSay' } };
-  }
-
-  const picked = await pickVoiceContainer(containers);
-  if (!picked) {
-    logger.error('[voiceover] skipped: this browser cannot encode audio for', containers.join('/') || 'any container');
-    return { voice: null, error: { reason: 'noAudioCodec' } };
-  }
-
-  const clips = await renderVoiceover(segments, config, {
-    signal: controls.signal,
-    onProgress: controls.onVoiceProgress,
-  });
-
-  const seconds = new Map(Array.from(clips, ([index, clip]) => [index, clip.duration]));
-  return {
-    voice: {
-      container: picked.container,
-      codec: picked.codec,
-      clips,
-      timeline: voiceTimeline(frames.length, seconds),
-    },
-  };
-}
-
-function voiceoverPlacement(
-  clips: Map<number, AudioBuffer>,
-  starts: number[],
-  offsetSec: number,
-  fps = FPS,
-): { startSec: number; buffer: AudioBuffer }[] {
-  return Array.from(clips, ([index, buffer]) => ({
-    startSec: (index === COVER_SEGMENT ? 0 : offsetSec + starts[index]! / fps) + VOICE_LEAD_SEC,
-    buffer,
-  }));
-}
-
 export async function exportGuideAsVideo(
   guide: Guide,
   steps: Step[],
@@ -983,16 +873,9 @@ export async function exportGuideAsVideo(
   const frames = steps.filter((step) => isBlock(step) || screenshots.has(step.id));
   if (frames.length === 0) throw new Error('This guide has no screenshots to turn into a video');
 
-  const {
-    AudioBufferSource,
-    BufferTarget,
-    CanvasSource,
-    Mp4OutputFormat,
-    Output,
-    QUALITY_HIGH,
-    QUALITY_MEDIUM,
-    WebMOutputFormat,
-  } = await import('mediabunny');
+  const { BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH, WebMOutputFormat } = await import(
+    'mediabunny'
+  );
 
   const [brand, options] = await Promise.all([
     loadBranding(),
@@ -1006,13 +889,9 @@ export async function exportGuideAsVideo(
   if (containers.length === 0) throw new Error('This browser cannot encode video');
   const spec = RESOLUTION_SPECS[resolution];
 
-  const narration: NarrationOutcome | { voice: null; error?: undefined } = options.voiceover
-    ? await narrateOrSkip(guide, frames, Boolean(options.cover), containers, controls)
-    : { voice: null };
-  const voice = narration.voice;
-  const container = voice?.container ?? containers[0];
+  const container = containers[0];
   const mp4 = container === 'mp4';
-  const timeline = voice?.timeline ?? uniformTimeline(frames.length);
+  const timeline = uniformTimeline(frames.length);
 
   const canvas = document.createElement('canvas');
   canvas.width = spec.width;
@@ -1033,9 +912,6 @@ export async function exportGuideAsVideo(
   });
   output.addVideoTrack(source);
 
-  const audio = voice ? new AudioBufferSource({ codec: voice.codec, quality: QUALITY_MEDIUM }) : null;
-  if (audio) output.addAudioTrack(audio);
-
   await output.start();
 
   try {
@@ -1051,21 +927,6 @@ export async function exportGuideAsVideo(
       controls,
     );
 
-    if (voice && audio) {
-      const { writeVoiceTrack } = await import('./voiceover/audio');
-      const spans = stepSpans(timeline, frames.length);
-      const offset = options.cover ? timeline.coverSeconds : 0;
-      const total = offset + spannedFrames(spans) / FPS + (options.cover ? COVER_SECONDS : 0);
-      await writeVoiceTrack(
-        voiceoverPlacement(voice.clips, stepStarts(spans), offset),
-        total,
-        (buffer) => audio.add(buffer),
-        undefined,
-        controls.onMuxProgress,
-        controls.signal,
-      );
-    }
-
     if (controls.signal?.aborted) throw new DOMException('Video export was aborted', 'AbortError');
     await output.finalize();
   } catch (error) {
@@ -1080,6 +941,5 @@ export async function exportGuideAsVideo(
     blob: new Blob([buffer], { type: mp4 ? 'video/mp4' : 'video/webm' }),
     extension: mp4 ? 'mp4' : 'webm',
     chapters: videoChapters(frames, Boolean(options.cover), FPS, timeline, stepNumbers(steps)),
-    ...(narration.error ? { voiceoverError: narration.error } : {}),
   };
 }

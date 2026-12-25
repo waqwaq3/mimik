@@ -1,4 +1,3 @@
-import { readAiCredentials } from '@mimik/core/capture/ai/read-ai-credentials';
 import type { CaptureInsert } from '@mimik/core/capture/capture-insert';
 import { i18n } from '@mimik/core/env';
 import { formatDate } from '@mimik/core/export/utils';
@@ -19,16 +18,13 @@ import { sanitizeGuideTitle, stripTitleLineBreaks } from '@mimik/core/guides/tit
 import type { Guide, Screenshot, Snapshot, Step } from '@mimik/core/guides/types';
 import { logger } from '@mimik/core/logger';
 import type { ScreenshotEdits } from '@mimik/core/screenshot/types';
-import { History, Loader2, Play, Sparkles } from 'lucide-react';
+import { History, Play } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TypeAnimation } from 'react-type-animation';
-import { useAskAi } from '../../ai/hooks/use-ask-ai';
-import { useGuideDescription } from '../../ai/hooks/use-guide-description';
 import { AnnotationEditor } from '../../annotation/components/AnnotationEditor';
 import { FaviconImg } from '../../common/components/FaviconImg';
 import { Notice } from '../../common/components/Notice';
 import { Toast } from '../../common/components/Toast';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/ui/tooltip';
 import { TranscriptPanel } from '../../history/components/TranscriptPanel';
 import { VersionHistoryPanel } from '../../history/components/VersionHistoryPanel';
 import { useFullview } from '../../stores/use-fullview';
@@ -103,10 +99,7 @@ export function GuideContent({
   const [editingTool, setEditingTool] = useState<'annotate' | 'redact' | 'crop' | 'target'>('annotate');
   const [preview, setPreview] = useState<Snapshot | null>(null);
   const [previewData, setPreviewData] = useState<PreviewData | null>(null);
-  const applyDescription = useCallback((next: string) => {
-    setData((prev) => (prev ? { ...prev, guide: { ...prev.guide, description: next } } : prev));
-  }, []);
-  const desc = useGuideDescription(guideId, applyDescription);
+  const [descText, setDescText] = useState('');
   const [dataVersion, setDataVersion] = useState(0);
   const titleRef = useRef('');
   const appliedInitialRef = useRef(false);
@@ -121,7 +114,7 @@ export function GuideContent({
     const result = await getGuide(guideId);
     if (result) {
       setData(result);
-      if (!editingDescriptionRef.current) desc.set(result.guide.description ?? '');
+      if (!editingDescriptionRef.current) setDescText(result.guide.description ?? '');
       const newTitle = result.guide.title;
       const prev = titleRef.current;
       if (prev === i18n.t('guide.untitled') && newTitle !== i18n.t('guide.untitled') && result.steps.length > 0) {
@@ -139,7 +132,7 @@ export function GuideContent({
       .catch((err) => logger.error(' Transcript lookup failed', err));
     setDataVersion((version) => version + 1);
     setLoading(false);
-  }, [guideId, setGuideTitle, setGuideStepCount, setHasTranscript, desc.set]);
+  }, [guideId, setGuideTitle, setGuideStepCount, setHasTranscript]);
 
   useEffect(() => {
     loadGuide();
@@ -162,10 +155,6 @@ export function GuideContent({
     if (copied.stepIds[0]) scrollToStep(copied.stepIds[0]);
   }, [data, copied, setNewStepIds, scrollToStep]);
 
-  useEffect(() => {
-    readAiCredentials().then((keys) => desc.setHasApiKey(keys !== null));
-  }, [desc.setHasApiKey]);
-
   const handleTitleBlur = useCallback(async () => {
     const next = sanitizeGuideTitle(title);
     if (next !== title) {
@@ -179,14 +168,12 @@ export function GuideContent({
   }, [data, guideId, title, setGuideTitle]);
 
   const handleGuideDescriptionBlur = useCallback(async () => {
-    if (data && desc.text !== (data.guide.description ?? '')) {
-      await updateGuideDescription(guideId, desc.text);
-      setData((prev) => (prev ? { ...prev, guide: { ...prev.guide, description: desc.text } } : prev));
+    if (data && descText !== (data.guide.description ?? '')) {
+      await updateGuideDescription(guideId, descText);
+      setData((prev) => (prev ? { ...prev, guide: { ...prev.guide, description: descText } } : prev));
     }
     editingDescriptionRef.current = false;
-  }, [data, guideId, desc.text]);
-
-  const askAi = useAskAi(desc.text, desc.commit, desc.hasApiKey);
+  }, [data, guideId, descText]);
 
   const handleDescriptionChange = useCallback(async (stepId: string, description: string) => {
     await updateStepDescription(stepId, description, 'manual');
@@ -278,19 +265,13 @@ export function GuideContent({
   if (loading)
     return (
       <div className="mx-auto max-w-[720px]">
-        <div className="h-10 w-2/3 rounded-lg bg-border/50 animate-pulse" />
-        <div className="h-4 w-48 rounded bg-border/30 animate-pulse mt-3 mb-8" />
+        <div className="h-10 w-2/3 rounded-lg bg-border/50" />
+        <div className="h-4 w-48 rounded bg-border/30 mt-3 mb-8" />
         <div className="space-y-6">
           {[0, 1, 2].map((i) => (
             <div key={i} className="rounded-xl border border-border/50 p-4">
-              <div
-                className="aspect-video rounded-lg bg-skeleton animate-pulse mb-3"
-                style={{ animationDelay: `${i * 150}ms` }}
-              />
-              <div
-                className="h-4 w-3/4 rounded bg-border/40 animate-pulse"
-                style={{ animationDelay: `${i * 150 + 50}ms` }}
-              />
+              <div className="aspect-video rounded-lg bg-skeleton mb-3" style={{ animationDelay: `${i * 150}ms` }} />
+              <div className="h-4 w-3/4 rounded bg-border/40" style={{ animationDelay: `${i * 150 + 50}ms` }} />
             </div>
           ))}
         </div>
@@ -308,7 +289,7 @@ export function GuideContent({
   const editingScreenshot = editingStepId ? data.screenshots.get(editingStepId) : undefined;
   const animatingTitle = preview ? null : typingTitle;
   const untitledPending = !preview && !typingTitle && title === i18n.t('guide.untitled') && viewSteps.length > 0;
-  const metaGenerating = (untitledPending || animatingTitle !== null) && !desc.text;
+  const metaGenerating = (untitledPending || animatingTitle !== null) && !descText;
   const readOnly = !editing || preview !== null;
 
   return (
@@ -342,7 +323,7 @@ export function GuideContent({
 
               <div className={untitledPending ? 'min-h-[88px]' : ''}>
                 {untitledPending ? (
-                  <div className="text-[32px] font-extrabold leading-tight animate-gradient-text bg-[length:300%_100%] bg-clip-text text-transparent bg-gradient-to-r from-muted-foreground via-violet to-muted-foreground max-w-[480px]">
+                  <div className="text-[32px] font-extrabold leading-tight bg-[length:300%_100%] bg-clip-text text-transparent bg-gradient-to-r from-muted-foreground via-violet to-muted-foreground max-w-[480px]">
                     {i18n.t('guide.writingTitle')}
                   </div>
                 ) : animatingTitle ? (
@@ -363,7 +344,7 @@ export function GuideContent({
                         speed={70}
                         cursor={false}
                       />
-                      <span className="inline-block w-[3px] h-[30px] bg-violet ml-0.5 align-text-bottom animate-blink" />
+                      <span className="inline-block w-[3px] h-[30px] bg-violet ml-0.5 align-text-bottom" />
                     </div>
                   </div>
                 ) : editing && !preview ? (
@@ -404,7 +385,7 @@ export function GuideContent({
               {!preview && (
                 <div className="mt-3">
                   {metaGenerating ? (
-                    <div className="max-w-[720px] text-[15px] leading-relaxed animate-gradient-text bg-[length:300%_100%] bg-clip-text text-transparent bg-gradient-to-r from-muted-foreground via-violet to-muted-foreground">
+                    <div className="max-w-[720px] text-[15px] leading-relaxed bg-[length:300%_100%] bg-clip-text text-transparent bg-gradient-to-r from-muted-foreground via-violet to-muted-foreground">
                       {i18n.t('guide.writingDescription')}
                     </div>
                   ) : editing ? (
@@ -416,10 +397,10 @@ export function GuideContent({
                             el.style.height = `${el.scrollHeight}px`;
                           }
                         }}
-                        value={desc.text}
+                        value={descText}
                         rows={2}
                         onChange={(e) => {
-                          desc.set(e.target.value);
+                          setDescText(e.target.value);
                           const el = e.target;
                           el.style.height = '0';
                           el.style.height = `${el.scrollHeight}px`;
@@ -427,47 +408,14 @@ export function GuideContent({
                         onFocus={() => {
                           editingDescriptionRef.current = true;
                         }}
-                        onSelect={askAi.onSelect}
                         onBlur={handleGuideDescriptionBlur}
                         placeholder={i18n.t('editor.descriptionPlaceholder')}
                         className="flex-1 resize-none overflow-hidden bg-transparent p-0 text-[15px] leading-relaxed text-muted-foreground placeholder:text-muted-foreground/60 border-b-2 border-transparent hover:border-border focus:outline-none focus:border-accent"
                       />
-                      {desc.hasApiKey && <span className="shrink-0 mt-0.5">{askAi.trigger}</span>}
-                      {desc.hasApiKey &&
-                        (() => {
-                          const busy = desc.generating || metaGenerating;
-                          const label = desc.text
-                            ? i18n.t('editor.regenerateDescription')
-                            : i18n.t('editor.generateDescription');
-                          return (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    if (busy) return;
-                                    void desc.generate();
-                                  }}
-                                  aria-disabled={busy}
-                                  aria-label={label}
-                                  className="shrink-0 mt-0.5 p-1 rounded-md text-muted-foreground hover:text-accent hover:bg-secondary transition-colors aria-disabled:cursor-not-allowed aria-disabled:hover:text-muted-foreground aria-disabled:hover:bg-transparent"
-                                >
-                                  {busy ? (
-                                    <Loader2 size={15} className="animate-spin text-accent" />
-                                  ) : (
-                                    <Sparkles size={15} />
-                                  )}
-                                </button>
-                              </TooltipTrigger>
-                              <TooltipContent>{label}</TooltipContent>
-                            </Tooltip>
-                          );
-                        })()}
-                      <Toast message={desc.error} onDismiss={desc.clearError} />
                     </div>
                   ) : (
-                    desc.text && (
-                      <p className="max-w-[720px] text-[15px] leading-relaxed text-muted-foreground">{desc.text}</p>
+                    descText && (
+                      <p className="max-w-[720px] text-[15px] leading-relaxed text-muted-foreground">{descText}</p>
                     )
                   )}
                 </div>
@@ -518,7 +466,6 @@ export function GuideContent({
                 onDelete={handleDeleteStep}
                 onOpenEditor={handleOpenEditor}
                 readOnly={readOnly}
-                hasApiKey={desc.hasApiKey}
                 onChanged={loadGuide}
                 onCaptureMore={onCaptureMore}
               />

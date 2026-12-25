@@ -2,20 +2,15 @@ import { i18n } from '@mimik/core/env';
 import type { VideoChapter } from '@mimik/core/export/video-export';
 import { useEffect, useRef } from 'react';
 import { formatClock } from '../lib/format-clock';
-import { SpokenMark } from './SpokenMark';
 import { StepKindBadge } from './StepKindBadge';
 
 export function StepList({
   chapters,
   index,
-  narrated,
-  playing,
   onJump,
 }: {
   chapters: VideoChapter[];
   index: number;
-  narrated: boolean;
-  playing: boolean;
   onJump: (n: number) => void;
 }) {
   const list = useRef<HTMLElement>(null);
@@ -58,7 +53,6 @@ export function StepList({
               <span className="text-[11.5px] leading-snug text-foreground">{chapter.title}</span>
               <span className="flex items-center gap-1.5">
                 <StepKindBadge kind={chapter.kind} />
-                {narrated && chapter.spoken && <SpokenMark talking={playing && i === index} />}
               </span>
             </span>
             <span className="pt-0.5 font-mono text-[9px] tabular-nums text-muted-foreground">

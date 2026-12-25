@@ -1,18 +1,7 @@
 import type { DescriptionSource } from '../guides/types';
-import type { AiFailureUpdate } from './ai/errors';
 import type { CaptureStateValue, PauseReason } from './machine';
-import type { VoiceErrorReason } from './voice/voice-update';
 
-export type CardCommand =
-  | 'start'
-  | 'disarm'
-  | 'stop'
-  | 'pause'
-  | 'resume'
-  | 'discard'
-  | 'deleteStep'
-  | 'narration:start'
-  | 'narration:stop';
+export type CardCommand = 'start' | 'disarm' | 'stop' | 'pause' | 'resume' | 'discard' | 'deleteStep';
 
 export interface CardStep {
   id: string;
@@ -35,12 +24,6 @@ export interface CardShortcuts {
   capture: string | null;
 }
 
-export interface CardNarration {
-  level: number;
-  speaking: boolean;
-  reason?: VoiceErrorReason;
-}
-
 interface CardAim {
   x: number;
   y: number;
@@ -61,6 +44,4 @@ export interface CardView {
   print: CardPrint;
   starting: boolean;
   shortcuts: CardShortcuts;
-  aiFailure: AiFailureUpdate | null;
-  narration: CardNarration | null;
 }

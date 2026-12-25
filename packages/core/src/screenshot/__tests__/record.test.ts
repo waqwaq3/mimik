@@ -35,8 +35,18 @@ describe('screenshotForElement', () => {
       width: 200,
       height: 80,
       border: 'dashed',
-      color: '#4F46E5',
+      color: '#FF006E',
     });
+  });
+
+  it('marks input steps for the keyboard mark', () => {
+    expect(screenshotForElement({ ...bytes, action: 'input' }, meta).edits?.keyboardMark).toBe(true);
+    expect(screenshotForElement({ ...bytes, action: 'click' }, meta).edits?.keyboardMark).toBeUndefined();
+  });
+
+  it('marks right-click steps', () => {
+    expect(screenshotForElement({ ...bytes, action: 'auxclick' }, meta).edits?.rightClick).toBe(true);
+    expect(screenshotForElement({ ...bytes, action: 'click' }, meta).edits?.rightClick).toBeUndefined();
   });
 
   it('prefers the configured target colour', () => {

@@ -177,6 +177,44 @@ function withMenus(window: Rect, menus: readonly Rect[], display: Rect): Rect {
   };
 }
 
+export interface FrameChoice {
+  frame: Rect;
+  fallback: 'no-window' | 'outside-window' | null;
+}
+
+export function frameChoice(
+  mode: CaptureMode,
+  point: Point,
+  region: Rect,
+  window: Rect | null,
+  menus: readonly Rect[] = [],
+): FrameChoice {
+  const display = screen.getDisplayNearestPoint(point).bounds;
+  if (mode === 'screen') return { frame: display, fallback: null };
+  if (mode === 'area') return { frame: region, fallback: null };
+  if (!window) return { frame: display, fallback: 'no-window' };
+  const framed = withMenus(window, menus, display);
+  return inside(framed, point) ? { frame: framed, fallback: null } : { frame: display, fallback: 'outside-window' };
+}
+
+export function captureDebugLine(input: {
+  mode: CaptureMode;
+  point: Point;
+  window: Rect | null;
+  frame: Rect;
+  fallback: FrameChoice['fallback'];
+  element: ScreenElement | null;
+}): string {
+  const rect = (found: Rect | null) =>
+    found
+      ? `${Math.round(found.x)},${Math.round(found.y)} ${Math.round(found.width)}x${Math.round(found.height)}`
+      : 'none';
+  const element = input.element
+    ? `role=${input.element.role ?? 'none'} name=${input.element.ariaLabel ?? input.element.name ?? 'none'}`
+    : 'none';
+  return `capture mode=${input.mode} pointDip=${Math.round(input.point.x)},${Math.round(input.point.y)} windowDip=${rect(input.window)} frameDip=${rect(input.frame)} fallback=${input.fallback ?? 'none'} element=${element}`;
+}
+
 export function frameFor(
   mode: CaptureMode,
   point: Point,
@@ -184,12 +222,7 @@ export function frameFor(
   window: Rect | null,
   menus: readonly Rect[] = [],
 ): Rect {
-  const display = screen.getDisplayNearestPoint(point).bounds;
-  if (mode === 'screen') return display;
-  if (mode === 'area') return region;
-  if (!window) return display;
-  const framed = withMenus(window, menus, display);
-  return inside(framed, point) ? framed : display;
+  return frameChoice(mode, point, region, window, menus).frame;
 }
 
 export function isRepeatKey(previous: { keycode: number; at: number } | null, keycode: number, at: number): boolean {
@@ -201,7 +234,7 @@ export function clickAction(button: number): StepAction {
 }
 
 export function typedTextFor(field: ScreenElement | null, buffer: string, readField = true): string | null {
-  if (!field || !isTextField(field)) return null;
+  if (!field || !isTextField(field)) return buffer || null;
   if (!readField) return buffer || null;
   const shown = (field.textContent ?? '').replace(HIDDEN_CHARACTERS, '');
   if (!shown.trim()) return buffer || null;
@@ -576,7 +609,12 @@ export class DesktopRecorder {
       return;
     }
     const typed = typedTextFor(field, buffer, seen?.fresh ?? true);
-    if (!typed) return;
+    if (!typed) {
+      process.stderr.write(
+        `手順書作成支援アプリ: 入力ステップを記録しませんでした（フォーカス要素のロール=${field?.role ?? 'none'}、入力文字なし）。\n`,
+      );
+      return;
+    }
     await this.write('input', where, Promise.resolve(field), shot, typed, place);
   }
 
@@ -597,7 +635,21 @@ export class DesktopRecorder {
     };
     const frame = await taken.catch(lost);
     const found = await (place ?? focusedWindow());
-    const framed = frameFor(settings.captureMode, point, region, found.ok ? found.window.bounds : null, frame?.menus);
+    const choice = frameChoice(
+      settings.captureMode,
+      point,
+      region,
+      found.ok ? found.window.bounds : null,
+      frame?.menus,
+    );
+    const framed = choice.frame;
+    if (choice.fallback) {
+      const reason =
+        choice.fallback === 'no-window'
+          ? '対象ウィンドウの位置を取得できませんでした。ネイティブモジュール未読込（開発実行）や権限不足が考えられます。インストーラー版の利用を確認してください'
+          : 'クリック位置が対象ウィンドウの外と判定されました';
+      process.stderr.write(`手順書作成支援アプリ: ウィンドウモードですが画面全体を撮影します（${reason}）。\n`);
+    }
     const image = frame
       ? await frame(framed)
           .then((shot) => {
@@ -611,6 +663,18 @@ export class DesktopRecorder {
     const scale = image?.scale ?? screen.getDisplayNearestPoint(point).scaleFactor;
     const local = { x: point.x - framed.x, y: point.y - framed.y };
     const target = await element;
+    if (process.env.MIMIK_DEBUG_CAPTURE === '1') {
+      process.stderr.write(
+        `手順書作成支援アプリ: ${captureDebugLine({
+          mode: settings.captureMode,
+          point,
+          window: found.ok ? found.window.bounds : null,
+          frame: framed,
+          fallback: choice.fallback,
+          element: target,
+        })}\n`,
+      );
+    }
 
     await this.send({
       action,

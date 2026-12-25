@@ -12,7 +12,7 @@ const STYLES = {
 type LogFn = (...args: unknown[]) => void;
 
 function bind(level: 'log' | 'info' | 'warn' | 'error', style: string): LogFn {
-  return console[level].bind(console, `%c mimik `, style);
+  return console[level].bind(console, `%c 手順書作成支援アプリ `, style);
 }
 
 const silent: LogFn = () => {};

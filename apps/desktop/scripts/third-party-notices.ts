@@ -54,16 +54,16 @@ const HAND_ADDED: Notice[] = [
     license: 'LGPL-3.0-or-later',
     url: 'https://github.com/SnosMe/uiohook-napi/tree/master/libuiohook',
     texts: [
-      "Copyright (C) 2006-2023 Alexander Barker.\n\nCompiled into uiohook-napi's prebuilt uiohook-napi.node, which Mimik loads as a separate file and\nwhich can be replaced by one built from the source above.",
+      "Copyright (C) 2006-2023 Alexander Barker.\n\nCompiled into uiohook-napi's prebuilt uiohook-napi.node, which 手順書作成支援アプリ loads as a separate file and\nwhich can be replaced by one built from the source above.",
       read(join(APP, 'licenses/LGPL-3.0.txt')),
     ],
   },
   {
-    name: 'LobeHub Icons',
-    version: 'provider logos',
-    license: 'MIT',
-    url: 'https://github.com/lobehub/lobe-icons',
-    texts: [read(join(APP, 'licenses/lobehub-icons.txt'))],
+    name: 'DejaVu Sans',
+    version: 'subset embedded in PDF exports',
+    license: 'Bitstream Vera Fonts Licence',
+    url: 'https://dejavu-fonts.github.io',
+    texts: [read(join(APP, 'licenses/dejavu-fonts.txt'))],
   },
 ];
 
@@ -151,9 +151,9 @@ function render(notices: Notice[]): string {
   const byKey = new Map(notices.map((notice) => [`${notice.name}@${notice.version}`, notice]));
   const sorted = [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
   const header = [
-    'Mimik third-party notices',
+    '手順書作成支援アプリ third-party notices',
     '',
-    'Mimik is released under the MIT License, in LICENSE.txt beside this file. It includes the',
+    '手順書作成支援アプリ is released under the MIT License, in LICENSE.txt beside this file. It includes the',
     'open-source software listed below, each under its own licence, reproduced as that software',
     "ships it. Electron's and Chromium's notices are in LICENSE.electron.txt and LICENSES.chromium.html,",
     'also beside this file.',

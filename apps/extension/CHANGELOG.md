@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.7.0](https://github.com/westpoint-io/mimik/compare/v1.6.0...v1.7.0) (2026-12-09)
+
+### Features
+
+* Edit the host a guide's steps point at, from the editor
+* Duplicate a step inside its own guide
+* Transcribe narration on your own server, with a message when the server returns no confidence scores
+* Speak the video voice-over on your own server, and test the voice from its settings
+* The onboarding letter offers every desktop build
+
+### Bug Fixes
+
+* Clicking a field Smart Blur covered no longer uncovers it in the screenshot. Peeking at a mask needs the blur panel open, and closing the panel covers every peeked mask again
+* Guide Me waits for you to type instead of filling the field in for you
+* Each step is saved with the address of the tab it happened in
+* Pressing a draggable element no longer cancels the press, and native drag works again
+* A replayed click the page ignores for 800 milliseconds flags its step, as does one that changes nothing on the page
+* Video and GIF number steps from the whole guide when a step has no screenshot, as the PDF does
+* Internal ids stay out of the step context sent to the AI
+* The AI is told when a click was a right-click
+* Step screenshots are drawn only as they come near the viewport
+* Click targets and annotations stay on the screenshot
+* The library's grey text follows dark mode
+
 ## [1.6.0](https://github.com/westpoint-io/mimik/compare/v1.5.0...v1.6.0) (2026-11-05)
 
 ### Features

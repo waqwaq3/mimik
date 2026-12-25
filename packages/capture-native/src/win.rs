@@ -261,10 +261,17 @@ pub fn element_at_point(x: i32, y: i32) -> Result<Option<UiElement>> {
 }
 
 pub fn focused_element() -> Result<Option<UiElement>> {
-  let found = automation()
-    .and_then(|uia| unsafe { uia.GetFocusedElement() })
-    .map_err(|error| napi::Error::from_reason(error.message()))?;
-  Ok(Some(describe(&found)))
+  let uia = automation().map_err(|error| napi::Error::from_reason(error.message()))?;
+  let found =
+    unsafe { uia.GetFocusedElement() }.map_err(|error| napi::Error::from_reason(error.message()))?;
+  let mut element = describe(&found);
+  if element.name.is_none() {
+    if let Ok(walker) = unsafe { uia.ControlViewWalker() } {
+      element.ancestors = ancestors(&walker, &found);
+      element.children = children(&walker, &found);
+    }
+  }
+  Ok(Some(element))
 }
 
 const NAMED_KEYS: &[(u16, &str)] = &[

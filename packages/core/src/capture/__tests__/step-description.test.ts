@@ -48,6 +48,34 @@ describe('buildFallbackDescription', () => {
     expect(result).toBe('steps.select[Option A]');
   });
 
+  it('names a desktop button from its accessibility name', () => {
+    const result = buildFallbackDescription('click', makeMeta({ role: 'button', ariaLabel: '保存' }));
+    expect(result).toBe('steps.click[保存]');
+  });
+
+  it('names an Excel cell by its address', () => {
+    const result = buildFallbackDescription('click', makeMeta({ role: 'dataitem', ariaLabel: 'B5' }));
+    expect(result).toBe('steps.selectCell[B5]');
+  });
+
+  it('keeps a cell address that arrives as the element name', () => {
+    const result = buildFallbackDescription('click', makeMeta({ role: 'gridcell', name: 'C12' }));
+    expect(result).toBe('steps.selectCell[C12]');
+  });
+
+  it('extracts a cell address from a row name that carries the value', () => {
+    const result = buildFallbackDescription(
+      'click',
+      makeMeta({ role: 'row', ariaLabel: 'B5: 1,200', textContent: '1,200' }),
+    );
+    expect(result).toBe('steps.selectCell[B5]');
+  });
+
+  it('does not treat a button label that starts like a cell address as a cell', () => {
+    const result = buildFallbackDescription('click', makeMeta({ role: 'button', ariaLabel: 'A4 用紙で印刷' }));
+    expect(result).toBe('steps.click[A4 用紙で印刷]');
+  });
+
   it('generates switch toggle for role=switch', () => {
     const result = buildFallbackDescription('click', makeMeta({ role: 'switch', ariaLabel: 'Dark mode' }));
     expect(result).toBe('steps.toggleSwitch[Dark mode]');

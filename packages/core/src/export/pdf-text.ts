@@ -1,30 +1,44 @@
-import { i18n } from '@/core/env';
+import { SYMBOL_RANGES } from '@/core/export/symbol-font';
 
 const MM_PER_PT = 25.4 / 72;
 const RASTER_SCALE = 4;
 // Only a fallback, for engines that withhold the fontBoundingBox metrics.
 const ASCENT_RATIO = 0.8;
 const DESCENT_RATIO = 0.2;
-const CJK_FONTS: Record<string, string> = {
-  'zh-CN': '"Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC"',
-  ja: '"Noto Sans CJK JP", "Yu Gothic", "Hiragino Sans"',
-  'zh-TW': '"Noto Sans CJK TC", "Microsoft JhengHei", "PingFang TC"',
-  ko: '"Noto Sans CJK KR", "Malgun Gothic", "Apple SD Gothic Neo"',
-};
+const JA_FONTS = '"Yu Gothic", "YuGothic", "BIZ UDPGothic", "Hiragino Sans", "Noto Sans CJK JP"';
 
 const WINANSI_EXTRAS = new Set([
   0x20ac, 0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021, 0x02c6, 0x2030, 0x0160, 0x2039, 0x0152, 0x017d, 0x2018,
   0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014, 0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, 0x017e, 0x0178,
 ]);
 
+function isSymbol(code: number): boolean {
+  for (const [from, to] of SYMBOL_RANGES) {
+    if (code >= from && code <= to) return true;
+  }
+  return false;
+}
+
 export function needsRaster(text: string): boolean {
   for (const char of text) {
     const code = char.codePointAt(0) ?? 0;
     if (code <= 0xff) continue;
     if (WINANSI_EXTRAS.has(code)) continue;
+    if (isSymbol(code)) continue;
     return true;
   }
   return false;
+}
+
+export function symbolRuns(text: string): { text: string; symbol: boolean }[] {
+  const runs: { text: string; symbol: boolean }[] = [];
+  for (const char of text) {
+    const symbol = isSymbol(char.codePointAt(0) ?? 0);
+    const last = runs.at(-1);
+    if (last && last.symbol === symbol) last.text += char;
+    else runs.push({ text: char, symbol });
+  }
+  return runs;
 }
 
 const CJK = /[ᄀ-ᇿ⺀-鿿ꥠ-꥿가-퟿豈-﫿︰-﹏＀-｠￠-￦]|[\u{20000}-\u{3ffff}]/u;
@@ -84,17 +98,12 @@ export interface RasterText {
   ascent: number;
 }
 
-export function rasterFonts(locale: string): string {
-  const cjk = Object.keys(CJK_FONTS).sort((a, b) => Number(b === locale) - Number(a === locale));
-  return [
-    '"Noto Sans"',
-    ...cjk.map((key) => CJK_FONTS[key]),
-    'system-ui, -apple-system, "Segoe UI", Arial, sans-serif',
-  ].join(', ');
+export function rasterFonts(): string {
+  return [JA_FONTS, 'system-ui, -apple-system, "Segoe UI", Arial, sans-serif'].join(', ');
 }
 
 function fontSpec(sizePt: number, bold: boolean): string {
-  return `${bold ? 'bold ' : ''}${sizePt}px ${rasterFonts(i18n.t('meta.locale'))}`;
+  return `${bold ? 'bold ' : ''}${sizePt}px ${rasterFonts()}`;
 }
 
 export function measurer(sizePt: number, bold: boolean): ((s: string) => number) | null {

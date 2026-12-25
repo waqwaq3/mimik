@@ -1,13 +1,10 @@
 import { PRESET_LABELS, type PresetKey } from '@mimik/core/blur/patterns';
 import { i18n } from '@mimik/core/env';
-import type { VoiceoverProviderKey } from '@mimik/core/export/voiceover/providers';
 import {
-  AiSettings,
-  ApiKeysSettings,
   AppearanceSettings,
+  BookStackSettings,
   BrandingSettings,
   MascotIcon,
-  NarrationSettings,
   SavedBadge,
   Select,
   SelectContent,
@@ -16,20 +13,12 @@ import {
   SelectValue,
   SettingsCard,
   Switch,
-  useApiKeys,
-  VoiceoverSettings,
 } from '@mimik/ui';
 import { ArrowLeft, EyeOff, Keyboard, PanelRight, SquareStack } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { localStorage } from '@/lib/browser-api/local-storage';
-import { sendMessage } from '@/lib/messaging';
-import { usePromptsRequest } from '@/ui/shared/hooks/use-prompts-request';
 import { useSettingsAutosave } from '@/ui/shared/hooks/use-settings-autosave';
-import { API_KEYS_ID, openApiKeys } from '@/ui/shared/lib/open-api-keys';
-import { openPromptsEditor } from '@/ui/shared/lib/open-prompts-editor';
-import { requestMicrophoneAccess } from '@/ui/shared/lib/request-microphone-access';
 import { SETTINGS_SECTIONS, type SettingsSection, settingsSection } from '@/ui/shared/lib/settings-section';
-import { validateApiKey } from '@/ui/shared/lib/validate-api-key';
 import { SettingsFooter } from '@/ui/shared/SettingsFooter';
 import { ShortcutsCard } from '@/ui/shared/ShortcutsCard';
 
@@ -65,25 +54,11 @@ export function SettingsView({ onBack, onHome, layout = 'column' }: SettingsView
   }, []);
 
   const { saved, queue } = useSettingsAutosave({ blurPresets, recordKeys, recordTyping }, loaded);
-  const keys = useApiKeys({ onChange: queue });
 
   const showSection = useCallback((next: SettingsSection) => {
     setSection(next);
     window.history.replaceState(null, '', `#${next}`);
   }, []);
-  const openKeys = layout === 'sections' ? () => showSection('api-keys') : openApiKeys;
-
-  const promptsRequest = usePromptsRequest(layout === 'sections');
-  useEffect(() => {
-    if (promptsRequest.section) showSection('ai');
-  }, [promptsRequest.section, showSection]);
-
-  const listVoices = useCallback(
-    (provider: VoiceoverProviderKey, apiKey: string) =>
-      sendMessage('listVoices', { provider, apiKey }).then((result) => result.voices),
-    [],
-  );
-
   const BLUR_PRESET_I18N: Record<PresetKey, string> = {
     email: 'blurPresets.email',
     phone: 'blurPresets.phoneNumbers',
@@ -96,27 +71,12 @@ export function SettingsView({ onBack, onHome, layout = 'column' }: SettingsView
   const savedBadge = <SavedBadge saved={saved} />;
 
   const sections: Record<SettingsSection, ReactNode> = {
-    ai: (
+    branding: (
       <>
-        <AiSettings
-          keys={keys}
-          onOpenKeys={openKeys}
-          onChange={queue}
-          onEditPrompts={layout === 'sections' ? undefined : (prompt) => void openPromptsEditor(prompt)}
-          promptsRequest={promptsRequest.section}
-          onPromptsRequestHandled={promptsRequest.clear}
-        />
-        <NarrationSettings
-          keys={keys}
-          onOpenKeys={openKeys}
-          onChange={queue}
-          onRequestAccess={import.meta.env.BROWSER !== 'firefox' ? requestMicrophoneAccess : undefined}
-          liveMeter
-        />
-        <VoiceoverSettings keys={keys} listVoices={listVoices} onOpenKeys={openKeys} onChange={queue} />
+        <BrandingSettings onChange={queue} />
+        <BookStackSettings onChange={() => queue({})} />
       </>
     ),
-    branding: <BrandingSettings onChange={queue} />,
     'smart-blur': (
       <SettingsCard icon={EyeOff} title={i18n.t('settings.smartBlur')} className="space-y-1 [&>*:first-child]:mb-2">
         {(Object.keys(PRESET_LABELS) as PresetKey[]).map((key, i, arr) => (
@@ -173,7 +133,6 @@ export function SettingsView({ onBack, onHome, layout = 'column' }: SettingsView
       </SettingsCard>
     ),
     shortcuts: <ShortcutsCard />,
-    'api-keys': <ApiKeysSettings state={keys} validate={validateApiKey} title={i18n.t('settings.apiKeys')} />,
     appearance: (
       <>
         <AppearanceSettings />
@@ -275,10 +234,6 @@ export function SettingsView({ onBack, onHome, layout = 'column' }: SettingsView
       </div>
 
       <div className="flex-1 px-3 py-4 space-y-3">
-        <div id={API_KEYS_ID} className="scroll-mt-3 space-y-3">
-          {sections['api-keys']}
-        </div>
-        {sections.ai}
         {sections.branding}
         {sections['smart-blur']}
         {sections.keyboard}

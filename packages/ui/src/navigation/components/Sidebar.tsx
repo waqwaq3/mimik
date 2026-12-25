@@ -45,11 +45,13 @@ export function Sidebar({
           onClick={() => navigate({ page: 'library', category: 'all' })}
           className="flex items-center gap-2 cursor-pointer"
         >
-          <span className="mb-1">
+          <span className="mb-1 shrink-0">
             <MascotIcon size={22} />
           </span>
           {!collapsed && (
-            <span className="text-[15px] font-bold tracking-tight text-foreground">{i18n.t('app.name')}</span>
+            <span className="whitespace-nowrap text-[13px] font-bold tracking-tight text-foreground">
+              {i18n.t('app.name')}
+            </span>
           )}
         </button>
         <button
