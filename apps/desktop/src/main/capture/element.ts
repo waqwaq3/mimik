@@ -18,7 +18,7 @@ export interface ScreenElement {
   children: { role: string | null; name: string | null }[];
 }
 
-const TEXT_ROLES = new Set(['textbox', 'combobox', 'document']);
+const TEXT_ROLES = new Set(['textbox', 'combobox', 'document', 'cell', 'gridcell', 'searchbox', 'spinbutton']);
 
 function within<T>(work: Promise<T>, ms: number): Promise<T | null> {
   return new Promise((resolve) => {

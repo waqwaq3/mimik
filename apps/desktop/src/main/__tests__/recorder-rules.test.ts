@@ -270,7 +270,11 @@ describe('typed text', () => {
     expect(typedTextFor(editor('a short note'), 'a sho')).toBe('a short note');
     expect(typedTextFor(editor(null), 'typed')).toBe('typed');
     expect(typedTextFor({ ...editor('﻿hi​'), role: 'textbox' }, '')).toBe('hi');
-    expect(typedTextFor({ ...editor('Save'), role: 'button' }, 'typed')).toBeNull();
+    expect(typedTextFor({ ...editor('Save'), role: 'button' }, 'typed')).toBe('typed');
+    expect(typedTextFor({ ...editor('Save'), role: 'button' }, '')).toBeNull();
+    expect(typedTextFor(null, 'typed')).toBe('typed');
+    expect(typedTextFor(null, '')).toBeNull();
+    expect(typedTextFor({ ...editor('あいう'), role: 'cell' }, 'aiu')).toBe('あいう');
     expect(typedTextFor(editor('x'.repeat(201)), 'ab')).toBe('ab');
     expect(typedTextFor(editor('y'.repeat(200)), 'ab')).toBe('y'.repeat(200));
     expect(typedTextFor(editor('Last login\n➜  ~ testing'), 'testing')).toBe('testing');

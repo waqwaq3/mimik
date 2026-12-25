@@ -234,7 +234,7 @@ export function clickAction(button: number): StepAction {
 }
 
 export function typedTextFor(field: ScreenElement | null, buffer: string, readField = true): string | null {
-  if (!field || !isTextField(field)) return null;
+  if (!field || !isTextField(field)) return buffer || null;
   if (!readField) return buffer || null;
   const shown = (field.textContent ?? '').replace(HIDDEN_CHARACTERS, '');
   if (!shown.trim()) return buffer || null;
@@ -609,7 +609,12 @@ export class DesktopRecorder {
       return;
     }
     const typed = typedTextFor(field, buffer, seen?.fresh ?? true);
-    if (!typed) return;
+    if (!typed) {
+      process.stderr.write(
+        `手順書作成支援アプリ: 入力ステップを記録しませんでした（フォーカス要素のロール=${field?.role ?? 'none'}、入力文字なし）。\n`,
+      );
+      return;
+    }
     await this.write('input', where, Promise.resolve(field), shot, typed, place);
   }
 
